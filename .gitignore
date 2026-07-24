@@ -233,5 +233,31 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Go runtime and test artifacts
+backend/.cache/
+backend/coverage.out
+
+# Local environment files; keep shareable templates in version control.
+.env.*
+!.env.example
+
+# Editor and local AI assistant state
+.idea/
+.vscode/
+.agents/
+.claude/
+.codex/
+.cursor/
+.continue/
+.windsurf/
+.aider*
+AGENTS.md
+CLAUDE.md
+.mcp.json
+mcp_server.json
+
+# Operating system files
+.DS_Store
+
 # Streamlit
 .streamlit/secrets.toml
