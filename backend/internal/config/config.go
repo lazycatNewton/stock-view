@@ -1,9 +1,12 @@
 package config
 
 import (
-	"fmt"
+	"net"
 	"os"
 	"strings"
+	"time"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 type Config struct {
@@ -21,7 +24,6 @@ type DatabaseConfig struct {
 	User     string
 	Password string
 	Name     string
-	SSLMode  string
 }
 
 type RedisConfig struct {
@@ -29,15 +31,18 @@ type RedisConfig struct {
 }
 
 func (d DatabaseConfig) DSN() string {
-	return fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
-		d.Host,
-		d.Port,
-		d.User,
-		d.Password,
-		d.Name,
-		d.SSLMode,
-	)
+	return (&mysql.Config{
+		User:      d.User,
+		Passwd:    d.Password,
+		Net:       "tcp",
+		Addr:      net.JoinHostPort(d.Host, d.Port),
+		DBName:    d.Name,
+		ParseTime: true,
+		Loc:       time.Local,
+		Params: map[string]string{
+			"charset": "utf8mb4",
+		},
+	}).FormatDSN()
 }
 
 func Load() Config {
@@ -45,12 +50,11 @@ func Load() Config {
 		AppEnv: getEnv("APP_ENV", "development"),
 		Port:   getEnv("PORT", "8080"),
 		Database: DatabaseConfig{
-			Host:     "localhost",
-			Port:     "5432",
-			User:     "postgres",
-			Password: "147896325",
-			Name:     "stock-view",
-			SSLMode:  "disable",
+			Host:     getEnv("DB_HOST", "localhost"),
+			Port:     getEnv("DB_PORT", "3306"),
+			User:     getEnv("DB_USER", "stock_view"),
+			Password: getEnv("DB_PASSWORD", "stock_view"),
+			Name:     getEnv("DB_NAME", "stock_view"),
 		},
 		Redis: RedisConfig{
 			Addr: getEnv("REDIS_ADDR", "localhost:6379"),

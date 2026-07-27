@@ -10,22 +10,23 @@ services:
       timeout: 3s
       retries: 10
 
-  postgres:
-    image: postgres:16
-    container_name: stock-view-postgres
+  mysql:
+    image: mysql:8.4
+    container_name: stock-view-mysql
     environment:
-      POSTGRES_DB: stock_view
-      POSTGRES_USER: stock_view
-      POSTGRES_PASSWORD: stock_view
+      MYSQL_DATABASE: stock_view
+      MYSQL_USER: stock_view
+      MYSQL_PASSWORD: stock_view
+      MYSQL_ROOT_PASSWORD: stock_view_root
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - stock_view_postgres:/var/lib/postgresql/data
+      - stock_view_mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U stock_view -d stock_view"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "stock_view", "--password=stock_view"]
       interval: 5s
       timeout: 3s
       retries: 10
 
 volumes:
-  stock_view_postgres:
+  stock_view_mysql:

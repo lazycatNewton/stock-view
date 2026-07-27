@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"entgo.io/ent/dialect"
-	_ "github.com/lib/pq"
+	_ "github.com/go-sql-driver/mysql"
 
 	"stock-view/backend/ent"
 	"stock-view/backend/ent/migrate"
@@ -19,7 +19,7 @@ var (
 )
 
 func Open(ctx context.Context, cfg config.DatabaseConfig, autoMigrate bool) (*ent.Client, error) {
-	client, err := ent.Open(dialect.Postgres, cfg.DSN(), ent.Debug())
+	client, err := ent.Open(dialect.MySQL, cfg.DSN(), ent.Debug())
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
