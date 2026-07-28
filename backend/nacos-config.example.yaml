@@ -5,4 +5,7 @@ database:
   password: change-me
   name: stock_view
 redis:
-  addr: redis:6379
+  host: redis
+  port: "6379"
+  username: default
+  password: change-me

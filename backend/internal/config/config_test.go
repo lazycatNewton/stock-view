@@ -13,7 +13,12 @@ func TestApplyNacosConfigOverlaysEnvironmentDefaults(t *testing.T) {
 			Password: "local-password",
 			Name:     "stock_view",
 		},
-		Redis:       RedisConfig{Addr: "localhost:6379"},
+		Redis: RedisConfig{
+			Host:     "localhost",
+			Port:     "6379",
+			Username: "default",
+			Password: "local-password",
+		},
 		CORSOrigins: []string{"http://localhost:5173"},
 		AutoMigrate: true,
 	}
@@ -26,7 +31,10 @@ database:
   password: nacos-password
   name: stock_view
 redis:
-  addr: redis:6379
+  host: redis
+  port: "6379"
+  username: stock-view
+  password: redis-password
 `)
 	if err != nil {
 		t.Fatalf("apply Nacos config: %v", err)
@@ -38,11 +46,18 @@ redis:
 	if cfg.Database.Host != "mysql" || cfg.Database.Port != "3306" || cfg.Database.User != "stock_view" || cfg.Database.Password != "nacos-password" {
 		t.Fatalf("unexpected database config: %+v", cfg.Database)
 	}
-	if cfg.Redis.Addr != "redis:6379" {
-		t.Fatalf("unexpected Redis address: %q", cfg.Redis.Addr)
+	if cfg.Redis.Host != "redis" || cfg.Redis.Port != "6379" || cfg.Redis.Username != "stock-view" || cfg.Redis.Password != "redis-password" {
+		t.Fatalf("unexpected Redis config: %+v", cfg.Redis)
 	}
 	if len(cfg.CORSOrigins) != 1 || cfg.CORSOrigins[0] != "http://localhost:5173" || !cfg.AutoMigrate {
 		t.Fatalf("unexpected runtime config: %+v", cfg)
+	}
+}
+
+func TestRedisAddress(t *testing.T) {
+	cfg := RedisConfig{Host: "2001:db8::1", Port: "6379"}
+	if got := cfg.Address(); got != "[2001:db8::1]:6379" {
+		t.Fatalf("unexpected Redis address: %q", got)
 	}
 }
 
