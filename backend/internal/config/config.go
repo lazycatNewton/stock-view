@@ -34,7 +34,14 @@ type DatabaseConfig struct {
 }
 
 type RedisConfig struct {
-	Addr string `yaml:"addr"`
+	Host     string `yaml:"host"`
+	Port     string `yaml:"port"`
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+}
+
+func (r RedisConfig) Address() string {
+	return net.JoinHostPort(r.Host, r.Port)
 }
 
 type NacosConfig struct {
@@ -114,8 +121,8 @@ func validateRemoteStorageConfig(database DatabaseConfig, redis RedisConfig) err
 	if database.Host == "" || database.Port == "" || database.User == "" || database.Name == "" {
 		return fmt.Errorf("Nacos database config requires host, port, user, and name")
 	}
-	if redis.Addr == "" {
-		return fmt.Errorf("Nacos Redis config requires addr")
+	if redis.Host == "" || redis.Port == "" || redis.Username == "" || redis.Password == "" {
+		return fmt.Errorf("Nacos Redis config requires host, port, username, and password")
 	}
 	return nil
 }
@@ -132,7 +139,10 @@ func loadEnv() Config {
 			Name:     getEnv("DB_NAME", "stock_view"),
 		},
 		Redis: RedisConfig{
-			Addr: getEnv("REDIS_ADDR", "localhost:6379"),
+			Host:     getEnv("REDIS_HOST", "localhost"),
+			Port:     getEnv("REDIS_PORT", "6379"),
+			Username: getEnv("REDIS_USERNAME", "default"),
+			Password: getEnv("REDIS_PASSWORD", "stock_view"),
 		},
 		CORSOrigins: splitCSV(getEnv("CORS_ORIGINS", "http://localhost:5173")),
 		AutoMigrate: getEnv("AUTO_MIGRATE", "true") != "false",

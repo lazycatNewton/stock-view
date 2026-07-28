@@ -2,10 +2,11 @@ services:
   redis:
     image: redis:8-alpine
     container_name: stock-view-redis
+    command: ["redis-server", "--requirepass", "stock_view"]
     ports:
       - "6379:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "--user", "default", "--pass", "stock_view", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10

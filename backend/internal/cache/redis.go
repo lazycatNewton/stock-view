@@ -19,7 +19,11 @@ var (
 )
 
 func Init(ctx context.Context, cfg config.RedisConfig) error {
-	client, err := rueidis.NewClient(rueidis.ClientOption{InitAddress: []string{cfg.Addr}})
+	client, err := rueidis.NewClient(rueidis.ClientOption{
+		InitAddress: []string{cfg.Address()},
+		Username:    cfg.Username,
+		Password:    cfg.Password,
+	})
 	if err != nil {
 		return fmt.Errorf("create redis client: %w", err)
 	}
