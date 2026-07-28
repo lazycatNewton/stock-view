@@ -16,8 +16,12 @@ import (
 )
 
 func main() {
-	cfg := config.Load()
 	ctx := context.Background()
+	cfg, err := config.Load(ctx)
+	if err != nil {
+		slog.Error("configuration initialization failed", "error", err)
+		os.Exit(1)
+	}
 
 	if err := database.Init(ctx, cfg.Database, cfg.AutoMigrate); err != nil {
 		slog.Error("database initialization failed", "error", err)
