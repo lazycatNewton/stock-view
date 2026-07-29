@@ -87,7 +87,6 @@ jobs:
           ref: main
           path: deployment-config
           ssh-key: ${{ secrets.DEPLOYMENT_CONFIG_SSH_KEY }}
-          persist-credentials: false
       - name: Update immutable image tags
         run: |
           set -euo pipefail
