@@ -1,4 +1,4 @@
-FROM golang:1.23-alpine AS builder
+FROM registry.lazycatnewton.online/stock-view/base/golang@sha256:a7ecaac5efda22510d8c903bdc6b19026543f1eac3317d47363680df22161bd8 AS builder
 
 WORKDIR /src
 
@@ -8,7 +8,7 @@ RUN go mod download
 COPY . ./
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/stock-view-api ./cmd/api
 
-FROM alpine:3.21
+FROM registry.lazycatnewton.online/stock-view/base/alpine@sha256:f27cad9117495d32d067133afff942cb2dc745dfe9163e949f6bfe8a6a245339
 
 RUN addgroup -S app && adduser -S -G app app
 
