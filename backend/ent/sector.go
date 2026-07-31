@@ -16,7 +16,7 @@ type Sector struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID int `json:"id,omitempty"`
-	// Globally unique sector name
+	// Sector name; unique within its classification
 	Name string `json:"name,omitempty"`
 	// Sector classification: industry or notion
 	Type sector.Type `json:"type,omitempty"`

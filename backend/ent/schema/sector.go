@@ -16,7 +16,7 @@ func (Sector) Fields() []ent.Field {
 		field.String("name").
 			NotEmpty().
 			MaxLen(64).
-			Comment("Globally unique sector name"),
+			Comment("Sector name; unique within its classification"),
 		field.Enum("type").
 			Values("industry", "notion").
 			Default("industry").
@@ -33,6 +33,6 @@ func (Sector) Edges() []ent.Edge {
 
 func (Sector) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("name").Unique(),
+		index.Fields("name", "type").Unique(),
 	}
 }

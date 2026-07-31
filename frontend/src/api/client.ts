@@ -46,9 +46,6 @@ export function listStocks(params: StockListParams): Promise<PaginatedStockRespo
   if (params.q) {
     search.set('q', params.q);
   }
-  if (params.sector_id) {
-    search.set('sector_id', String(params.sector_id));
-  }
   return request<PaginatedStockResponse | StockRow[]>(`/stocks?${search.toString()}`).then((body) => {
     if (Array.isArray(body)) {
       return {
@@ -83,8 +80,8 @@ export function updateStock(id: number, payload: StockPatch): Promise<StockRow> 
   });
 }
 
-export function deleteStock(id: number): Promise<StockRow> {
-  return request<StockRow>(`/stocks/${id}`, { method: 'DELETE' });
+export function deleteStock(id: number): Promise<void> {
+	return request<void>(`/stocks/${id}`, { method: 'DELETE' });
 }
 
 export function listSectors(): Promise<SectorNode[]> {

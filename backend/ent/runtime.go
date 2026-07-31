@@ -6,7 +6,6 @@ import (
 	"stock-view/backend/ent/schema"
 	"stock-view/backend/ent/sector"
 	"stock-view/backend/ent/stock"
-	"time"
 )
 
 // The init function reads all schema descriptors with runtime code
@@ -72,18 +71,4 @@ func init() {
 			return nil
 		}
 	}()
-	// stockDescHidden is the schema descriptor for hidden field.
-	stockDescHidden := stockFields[4].Descriptor()
-	// stock.DefaultHidden holds the default value on creation for the hidden field.
-	stock.DefaultHidden = stockDescHidden.Default.(bool)
-	// stockDescCreatedAt is the schema descriptor for created_at field.
-	stockDescCreatedAt := stockFields[5].Descriptor()
-	// stock.DefaultCreatedAt holds the default value on creation for the created_at field.
-	stock.DefaultCreatedAt = stockDescCreatedAt.Default.(func() time.Time)
-	// stockDescUpdatedAt is the schema descriptor for updated_at field.
-	stockDescUpdatedAt := stockFields[6].Descriptor()
-	// stock.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	stock.DefaultUpdatedAt = stockDescUpdatedAt.Default.(func() time.Time)
-	// stock.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	stock.UpdateDefaultUpdatedAt = stockDescUpdatedAt.UpdateDefault.(func() time.Time)
 }

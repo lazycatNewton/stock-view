@@ -4,7 +4,6 @@ package stock
 
 import (
 	"stock-view/backend/ent/predicate"
-	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -63,21 +62,6 @@ func Code(v string) predicate.Stock {
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.Stock {
 	return predicate.Stock(sql.FieldEQ(FieldName, v))
-}
-
-// Hidden applies equality check predicate on the "hidden" field. It's identical to HiddenEQ.
-func Hidden(v bool) predicate.Stock {
-	return predicate.Stock(sql.FieldEQ(FieldHidden, v))
-}
-
-// CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
-func CreatedAt(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldEQ(FieldCreatedAt, v))
-}
-
-// UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
-func UpdatedAt(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
 // CodeEQ applies the EQ predicate on the "code" field.
@@ -228,116 +212,6 @@ func MarketIn(vs ...Market) predicate.Stock {
 // MarketNotIn applies the NotIn predicate on the "market" field.
 func MarketNotIn(vs ...Market) predicate.Stock {
 	return predicate.Stock(sql.FieldNotIn(FieldMarket, vs...))
-}
-
-// StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v Status) predicate.Stock {
-	return predicate.Stock(sql.FieldEQ(FieldStatus, v))
-}
-
-// StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v Status) predicate.Stock {
-	return predicate.Stock(sql.FieldNEQ(FieldStatus, v))
-}
-
-// StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...Status) predicate.Stock {
-	return predicate.Stock(sql.FieldIn(FieldStatus, vs...))
-}
-
-// StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...Status) predicate.Stock {
-	return predicate.Stock(sql.FieldNotIn(FieldStatus, vs...))
-}
-
-// HiddenEQ applies the EQ predicate on the "hidden" field.
-func HiddenEQ(v bool) predicate.Stock {
-	return predicate.Stock(sql.FieldEQ(FieldHidden, v))
-}
-
-// HiddenNEQ applies the NEQ predicate on the "hidden" field.
-func HiddenNEQ(v bool) predicate.Stock {
-	return predicate.Stock(sql.FieldNEQ(FieldHidden, v))
-}
-
-// CreatedAtEQ applies the EQ predicate on the "created_at" field.
-func CreatedAtEQ(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldEQ(FieldCreatedAt, v))
-}
-
-// CreatedAtNEQ applies the NEQ predicate on the "created_at" field.
-func CreatedAtNEQ(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldNEQ(FieldCreatedAt, v))
-}
-
-// CreatedAtIn applies the In predicate on the "created_at" field.
-func CreatedAtIn(vs ...time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldIn(FieldCreatedAt, vs...))
-}
-
-// CreatedAtNotIn applies the NotIn predicate on the "created_at" field.
-func CreatedAtNotIn(vs ...time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldNotIn(FieldCreatedAt, vs...))
-}
-
-// CreatedAtGT applies the GT predicate on the "created_at" field.
-func CreatedAtGT(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldGT(FieldCreatedAt, v))
-}
-
-// CreatedAtGTE applies the GTE predicate on the "created_at" field.
-func CreatedAtGTE(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldGTE(FieldCreatedAt, v))
-}
-
-// CreatedAtLT applies the LT predicate on the "created_at" field.
-func CreatedAtLT(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldLT(FieldCreatedAt, v))
-}
-
-// CreatedAtLTE applies the LTE predicate on the "created_at" field.
-func CreatedAtLTE(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldLTE(FieldCreatedAt, v))
-}
-
-// UpdatedAtEQ applies the EQ predicate on the "updated_at" field.
-func UpdatedAtEQ(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldEQ(FieldUpdatedAt, v))
-}
-
-// UpdatedAtNEQ applies the NEQ predicate on the "updated_at" field.
-func UpdatedAtNEQ(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldNEQ(FieldUpdatedAt, v))
-}
-
-// UpdatedAtIn applies the In predicate on the "updated_at" field.
-func UpdatedAtIn(vs ...time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldIn(FieldUpdatedAt, vs...))
-}
-
-// UpdatedAtNotIn applies the NotIn predicate on the "updated_at" field.
-func UpdatedAtNotIn(vs ...time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldNotIn(FieldUpdatedAt, vs...))
-}
-
-// UpdatedAtGT applies the GT predicate on the "updated_at" field.
-func UpdatedAtGT(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldGT(FieldUpdatedAt, v))
-}
-
-// UpdatedAtGTE applies the GTE predicate on the "updated_at" field.
-func UpdatedAtGTE(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldGTE(FieldUpdatedAt, v))
-}
-
-// UpdatedAtLT applies the LT predicate on the "updated_at" field.
-func UpdatedAtLT(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldLT(FieldUpdatedAt, v))
-}
-
-// UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
-func UpdatedAtLTE(v time.Time) predicate.Stock {
-	return predicate.Stock(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
 // HasSectors applies the HasEdge predicate on the "sectors" edge.

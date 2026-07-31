@@ -45,16 +45,15 @@ stock-view是一个A股股票-板块关系管理后台。
 
 核心模型围绕三类数据展开：
 
-1. `stocks`：保存股票代码、名称、市场、状态、隐藏标记等基础信息；
-2. `sectors`：保存板块名称、父级板块、层级、排序等信息；
+1. `stocks`：保存股票代码、名称和市场等基础信息；
+2. `sectors`：保存板块名称和分类（行业或概念）；
 3. `stock_sectors`：保存股票与板块的多对多关系。
 
 约束上建议保持：
 
 1. 股票代码在市场内唯一；
-2. 板块名称全局唯一；
+2. 板块名称和分类联合唯一；
 3. 股票与板块关系不重复；
-4. 板块层级限制在1到2层。
 
 ## 目录结构
 
@@ -115,11 +114,11 @@ npm run dev
 
 股票接口：
 
-1. `GET /api/v1/stocks`：分页查询股票列表，按 `id ASC` 排序，可按 `q`、`market`、`status`、`hidden`、`sector_id` 过滤；`q` 对股票代码和名称做前缀匹配，`sector_id` 精确匹配板块；分页参数为 `page` 和 `page_size`，其中 `page_size` 只允许 `20`、`50`、`100`；
+1. `GET /api/v1/stocks`：分页查询股票列表，按 `id ASC` 排序，可按 `q`、`market`、`sector_id` 过滤；`q` 对股票代码和名称做前缀匹配，`sector_id` 精确匹配板块；分页参数为 `page` 和 `page_size`，其中 `page_size` 只允许 `20`、`50`、`100`；
 2. `POST /api/v1/stocks`：创建股票，可同时传入 `sector_ids` 建立板块关系；
 3. `GET /api/v1/stocks/:id`：查询单只股票；
 4. `PATCH /api/v1/stocks/:id`：更新股票基础信息或替换所属板块；
-5. `DELETE /api/v1/stocks/:id`：软删除，实际会将股票设置为停用并隐藏。
+5. `DELETE /api/v1/stocks/:id`：删除股票及其关联关系。
 
 板块接口：
 

@@ -1,6 +1,4 @@
 export type Market = 'SH' | 'SZ' | 'BJ';
-
-export type StockStatus = 'active' | 'inactive';
 export type SectorType = 'industry' | 'notion';
 
 export interface SectorNode {
@@ -14,11 +12,7 @@ export interface StockRow {
   code: string;
   name: string;
   market: Market;
-  status: StockStatus;
-  hidden: boolean;
   sectors: SectorNode[];
-  created_at: string;
-  updated_at: string;
 }
 
 export interface PaginatedStockResponse {
@@ -33,24 +27,19 @@ export interface StockListParams {
   page: number;
   page_size: 20 | 50 | 100;
   q?: string;
-  sector_id?: number;
 }
 
 export interface StockPayload {
   code: string;
   name: string;
   market: Market;
-  status?: StockStatus;
-  hidden: boolean;
-  sector_ids: number[];
+  sector_ids?: number[];
 }
 
 export interface StockPatch {
   code?: string;
   name?: string;
   market?: Market;
-  status?: StockStatus;
-  hidden?: boolean;
   sector_ids?: number[];
 }
 

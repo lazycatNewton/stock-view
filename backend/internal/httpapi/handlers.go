@@ -17,15 +17,11 @@ import (
 )
 
 type stockResponse struct {
-	ID        int              `json:"id"`
-	Code      string           `json:"code"`
-	Name      string           `json:"name"`
-	Market    stockpkg.Market  `json:"market"`
-	Status    stockpkg.Status  `json:"status"`
-	Hidden    bool             `json:"hidden"`
-	Sectors   []sectorResponse `json:"sectors"`
-	CreatedAt string           `json:"created_at"`
-	UpdatedAt string           `json:"updated_at"`
+	ID      int              `json:"id"`
+	Code    string           `json:"code"`
+	Name    string           `json:"name"`
+	Market  stockpkg.Market  `json:"market"`
+	Sectors []sectorResponse `json:"sectors"`
 }
 
 type paginatedStockResponse struct {
@@ -46,8 +42,6 @@ type createStockRequest struct {
 	Code      string          `json:"code"`
 	Name      string          `json:"name"`
 	Market    stockpkg.Market `json:"market"`
-	Status    stockpkg.Status `json:"status"`
-	Hidden    bool            `json:"hidden"`
 	SectorIDs []int           `json:"sector_ids"`
 }
 
@@ -55,8 +49,6 @@ type updateStockRequest struct {
 	Code      *string          `json:"code"`
 	Name      *string          `json:"name"`
 	Market    *stockpkg.Market `json:"market"`
-	Status    *stockpkg.Status `json:"status"`
-	Hidden    *bool            `json:"hidden"`
 	SectorIDs *[]int           `json:"sector_ids"`
 }
 
@@ -78,17 +70,6 @@ func listStocks(c *gin.Context) {
 	}
 	if market := strings.TrimSpace(c.Query("market")); market != "" {
 		query.Where(stockpkg.MarketEQ(stockpkg.Market(market)))
-	}
-	if status := strings.TrimSpace(c.Query("status")); status != "" {
-		query.Where(stockpkg.StatusEQ(stockpkg.Status(status)))
-	}
-	if hidden := strings.TrimSpace(c.Query("hidden")); hidden != "" {
-		value, err := strconv.ParseBool(hidden)
-		if err != nil {
-			respondError(c, http.StatusBadRequest, "invalid hidden filter")
-			return
-		}
-		query.Where(stockpkg.HiddenEQ(value))
 	}
 	if sectorID := strings.TrimSpace(c.Query("sector_id")); sectorID != "" {
 		id, err := strconv.Atoi(sectorID)
@@ -154,13 +135,9 @@ func createStock(c *gin.Context) {
 	create := tx.Stock.Create().
 		SetCode(req.Code).
 		SetName(req.Name).
-		SetMarket(req.Market).
-		SetHidden(req.Hidden)
+		SetMarket(req.Market)
 	if len(sectorIDs) > 0 {
 		create.AddSectorIDs(sectorIDs...)
-	}
-	if req.Status != "" {
-		create.SetStatus(req.Status)
 	}
 	created, err := create.Save(ctx)
 	if err != nil {
@@ -211,12 +188,6 @@ func updateStock(c *gin.Context) {
 	if req.Market != nil {
 		update.SetMarket(*req.Market)
 	}
-	if req.Status != nil {
-		update.SetStatus(*req.Status)
-	}
-	if req.Hidden != nil {
-		update.SetHidden(*req.Hidden)
-	}
 	if _, err := update.Save(ctx); err != nil {
 		respondEntError(c, err)
 		return
@@ -245,16 +216,11 @@ func deleteStock(c *gin.Context) {
 	if !ok {
 		return
 	}
-	ctx := c.Request.Context()
-	updated, err := database.Ent.Stock.UpdateOneID(id).
-		SetStatus(stockpkg.StatusInactive).
-		SetHidden(true).
-		Save(ctx)
-	if err != nil {
+	if err := database.Ent.Stock.DeleteOneID(id).Exec(c.Request.Context()); err != nil {
 		respondEntError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, stockToResponse(updated))
+	c.Status(http.StatusNoContent)
 }
 
 func respondStockByID(c *gin.Context, id int, status int) {
@@ -394,15 +360,11 @@ func stockToResponse(item *ent.Stock) stockResponse {
 		}
 	}
 	return stockResponse{
-		ID:        item.ID,
-		Code:      item.Code,
-		Name:      item.Name,
-		Market:    item.Market,
-		Status:    item.Status,
-		Hidden:    item.Hidden,
-		Sectors:   sectors,
-		CreatedAt: item.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt: item.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		ID:      item.ID,
+		Code:    item.Code,
+		Name:    item.Name,
+		Market:  item.Market,
+		Sectors: sectors,
 	}
 }
 

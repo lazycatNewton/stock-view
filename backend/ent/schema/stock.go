@@ -2,7 +2,6 @@ package schema
 
 import (
 	"regexp"
-	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/schema/edge"
@@ -28,19 +27,6 @@ func (Stock) Fields() []ent.Field {
 		field.Enum("market").
 			Values("SH", "SZ", "BJ").
 			Comment("A-share market: Shanghai, Shenzhen, or Beijing"),
-		field.Enum("status").
-			Values("active", "inactive").
-			Default("active").
-			Comment("Business availability; inactive stocks are retained"),
-		field.Bool("hidden").
-			Default(false).
-			Comment("Whether the stock is hidden from default views"),
-		field.Time("created_at").
-			Default(time.Now).
-			Immutable(),
-		field.Time("updated_at").
-			Default(time.Now).
-			UpdateDefault(time.Now),
 	}
 }
 

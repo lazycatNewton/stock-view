@@ -8,14 +8,12 @@ import {
   Group,
   Loader,
   Modal,
-  MultiSelect,
   NavLink,
   Pagination,
   Paper,
   ScrollArea,
   Select,
   Stack,
-  Switch,
   Table,
   Text,
   TextInput,
@@ -25,41 +23,29 @@ import {
 import {
   IconAlertCircle,
   IconBuildingBank,
-  IconEyeOff,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
-  IconPencil,
   IconPlus,
   IconSearch,
-  IconTable,
-  IconTrash
+  IconTable
 } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   createSector,
   createStock,
-  deleteSector,
-  deleteStock,
   listSectors,
-  listStocks,
-  updateSector,
-  updateStock
+  listStocks
 } from './api/client';
-import type { Market, SectorNode, SectorType, StockRow, StockStatus } from './types/domain';
+import type { Market, SectorNode, SectorType, StockRow } from './types/domain';
 
 interface StockFormState {
-  id?: number;
   code: string;
   name: string;
   market: Market;
-  status: StockStatus;
-  hidden: boolean;
-  sectorIds: string[];
 }
 
 interface SectorFormState {
-  id?: number;
   name: string;
   type: SectorType;
 }
@@ -70,10 +56,7 @@ type PageSize = 20 | 50 | 100;
 const emptyStockForm: StockFormState = {
   code: '',
   name: '',
-  market: 'SH',
-  status: 'active',
-  hidden: false,
-  sectorIds: []
+  market: 'SH'
 };
 
 const emptySectorForm: SectorFormState = {
@@ -93,11 +76,12 @@ export function App() {
   const [sectorForm, setSectorForm] = useState<SectorFormState>(emptySectorForm);
   const [stockSearchInput, setStockSearchInput] = useState('');
   const [stockQuery, setStockQuery] = useState('');
-  const [selectedSectorId, setSelectedSectorId] = useState<number | null>(null);
   const [activeView, setActiveView] = useState<ActiveView>('stocks');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize>(20);
+  const [sectorPage, setSectorPage] = useState(1);
+  const [sectorPageSize, setSectorPageSize] = useState<PageSize>(20);
   const [stockTotal, setStockTotal] = useState(0);
   const [stockTotalPages, setStockTotalPages] = useState(0);
 
@@ -109,8 +93,7 @@ export function App() {
         listStocks({
           page,
           page_size: pageSize,
-          q: stockQuery || undefined,
-          sector_id: selectedSectorId ?? undefined
+          q: stockQuery || undefined
         }),
         listSectors()
       ]);
@@ -123,27 +106,22 @@ export function App() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, selectedSectorId, stockQuery]);
+  }, [page, pageSize, stockQuery]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
 
-  const sectorOptions = useMemo(
-    () =>
-      sectors.map((sector) => ({
-        value: String(sector.id),
-        label: sector.name
-      })),
-    [sectors]
-  );
-
-  const selectedSector = useMemo(
-    () => sectors.find((sector) => sector.id === selectedSectorId) ?? null,
-    [sectors, selectedSectorId]
-  );
-
   const visibleStocks = stocks;
+  const sectorTotalPages = Math.max(Math.ceil(sectors.length / sectorPageSize), 1);
+  const visibleSectors = useMemo(
+    () => sectors.slice((sectorPage - 1) * sectorPageSize, sectorPage * sectorPageSize),
+    [sectorPage, sectorPageSize, sectors]
+  );
+
+  useEffect(() => {
+    setSectorPage((current) => Math.min(current, sectorTotalPages));
+  }, [sectorTotalPages]);
 
   const applyStockSearch = () => {
     const nextQuery = stockSearchInput.trim();
@@ -154,20 +132,9 @@ export function App() {
     setStockQuery(nextQuery);
   };
 
-  const selectSectorFilter = (sectorId: number | null) => {
-    setSelectedSectorId(sectorId);
-    setPage(1);
-  };
-
   const clearStockFilters = () => {
     setStockSearchInput('');
     setStockQuery('');
-    selectSectorFilter(null);
-  };
-
-  const openSectorStocks = (sector: SectorNode) => {
-    selectSectorFilter(sector.id);
-    setActiveView('stocks');
   };
 
   const openCreateStock = () => {
@@ -175,30 +142,8 @@ export function App() {
     setStockModalOpen(true);
   };
 
-  const openEditStock = (stock: StockRow) => {
-    setStockForm({
-      id: stock.id,
-      code: stock.code,
-      name: stock.name,
-      market: stock.market,
-      status: stock.status,
-      hidden: stock.hidden,
-      sectorIds: (stock.sectors ?? []).map((sector) => String(sector.id))
-    });
-    setStockModalOpen(true);
-  };
-
   const openCreateSector = () => {
     setSectorForm(emptySectorForm);
-    setSectorModalOpen(true);
-  };
-
-  const openEditSector = (sector: SectorNode) => {
-    setSectorForm({
-      id: sector.id,
-      name: sector.name,
-      type: sector.type
-    });
     setSectorModalOpen(true);
   };
 
@@ -209,16 +154,9 @@ export function App() {
       const payload = {
         code: stockForm.code.trim(),
         name: stockForm.name.trim(),
-        market: stockForm.market,
-        status: stockForm.status,
-        hidden: stockForm.hidden,
-        sector_ids: stockForm.sectorIds.map(Number)
+        market: stockForm.market
       };
-      if (stockForm.id) {
-        await updateStock(stockForm.id, payload);
-      } else {
-        await createStock(payload);
-      }
+      await createStock(payload);
       setStockModalOpen(false);
       await loadData();
     } catch (err) {
@@ -236,47 +174,13 @@ export function App() {
         name: sectorForm.name.trim(),
         type: sectorForm.type
       };
-      if (sectorForm.id) {
-        await updateSector(sectorForm.id, payload);
-      } else {
-        await createSector(payload);
-      }
+      await createSector(payload);
       setSectorModalOpen(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : '保存板块失败');
+      setError(err instanceof Error ? err.message : '保存行业或概念失败');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const softDeleteStock = async (stock: StockRow) => {
-    if (!window.confirm(`确定停用并隐藏 ${stock.code} ${stock.name} 吗？`)) {
-      return;
-    }
-    setError(null);
-    try {
-      await deleteStock(stock.id);
-      await loadData();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '停用股票失败');
-    }
-  };
-
-  const removeSector = async (sector: SectorNode) => {
-    if (!window.confirm(`确定删除板块 ${sector.name} 并移除相关股票标记吗？`)) {
-      return;
-    }
-    setError(null);
-    try {
-      await deleteSector(sector.id);
-      if (selectedSectorId === sector.id) {
-        clearStockFilters();
-      } else {
-        await loadData();
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '删除板块失败');
     }
   };
 
@@ -316,7 +220,7 @@ export function App() {
           />
           <NavLink
             active={activeView === 'sectors'}
-            label="板块树"
+            label="行业或概念"
             leftSection={<IconBuildingBank size={18} />}
             onClick={() => setActiveView('sectors')}
           />
@@ -327,9 +231,9 @@ export function App() {
         <Stack gap="md">
           <Group justify="space-between" align="flex-end">
             <Box>
-              <Title order={2}>{activeView === 'stocks' ? '股票-板块关系管理' : '板块管理'}</Title>
+              <Title order={2}>{activeView === 'stocks' ? '股票管理' : '行业或概念'}</Title>
               <Text size="sm" c="dimmed">
-                {activeView === 'stocks' ? '维护A股基础信息、行业/概念板块和多板块归属。' : '维护全局唯一的行业和概念板块。'}
+                {activeView === 'stocks' ? '维护A股基础信息。' : '维护全局唯一的行业和概念。'}
               </Text>
             </Box>
             <Group gap="xs">
@@ -340,7 +244,7 @@ export function App() {
               )}
               {activeView === 'sectors' && (
                 <Button leftSection={<IconPlus size={16} />} onClick={openCreateSector}>
-                  新增板块
+                  新增行业或概念
                 </Button>
               )}
             </Group>
@@ -367,13 +271,6 @@ export function App() {
                 <Paper withBorder p="md" className="stock-table-panel">
                 <Group justify="space-between" mb="md" className="stock-toolbar">
                   <Group gap="xs">
-                    {selectedSector && (
-                      <Badge variant="light" color="red">
-                        {selectedSector.name}
-                      </Badge>
-                    )}
-                  </Group>
-                  <Group gap="xs">
                     <TextInput
                       placeholder="输入代码或名称前缀"
                       leftSection={<IconSearch size={16} />}
@@ -390,7 +287,7 @@ export function App() {
                     <Button variant="light" leftSection={<IconSearch size={16} />} onClick={applyStockSearch}>
                       搜索
                     </Button>
-                    {(selectedSector || stockSearchInput) && (
+                    {stockSearchInput && (
                       <Button
                         variant="subtle"
                         size="xs"
@@ -403,51 +300,18 @@ export function App() {
                   </Group>
                 </Group>
 
-                <Group mb="md" align="flex-end">
-                  <Box className="sector-filter-panel">
-                    <Text size="sm" fw={500} mb={4}>
-                      板块筛选
-                    </Text>
-                    {sectors.length === 0 ? (
-                      <Text size="sm" c="dimmed">
-                        暂无板块
-                      </Text>
-                    ) : (
-                      <Group gap="xs" align="flex-start" wrap="nowrap" className="sector-filter-scroll">
-                        {sectors.map((sector) => (
-                          <button
-                            key={sector.id}
-                            type="button"
-                            className={
-                              selectedSectorId === sector.id
-                                ? 'sector-filter-link sector-filter-link-active'
-                                : 'sector-filter-link'
-                            }
-                            onClick={() => selectSectorFilter(sector.id)}
-                          >
-                            {sector.name}
-                          </button>
-                        ))}
-                      </Group>
-                    )}
-                  </Box>
-                </Group>
-
                 <Table striped highlightOnHover verticalSpacing="sm">
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th>代码</Table.Th>
                       <Table.Th>名称</Table.Th>
                       <Table.Th>市场</Table.Th>
-                      <Table.Th>状态</Table.Th>
-                      <Table.Th>板块</Table.Th>
-                      <Table.Th>操作</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
                     {visibleStocks.length === 0 ? (
                       <Table.Tr>
-                        <Table.Td colSpan={6}>
+                        <Table.Td colSpan={3}>
                           <Text size="sm" c="dimmed">
                             暂无股票
                           </Text>
@@ -459,44 +323,6 @@ export function App() {
                           <Table.Td fw={600}>{stock.code}</Table.Td>
                           <Table.Td>{stock.name}</Table.Td>
                           <Table.Td>{stock.market}</Table.Td>
-                          <Table.Td>
-                            <Badge color={stock.status === 'active' ? 'red' : 'gray'} variant="light">
-                              {stock.status === 'active' ? '启用' : '停用'}
-                            </Badge>
-                          </Table.Td>
-                          <Table.Td>
-                            <Group gap={6}>
-                              {sortStockSectors(stock.sectors ?? []).map((sector) => (
-                                <Badge key={sector.id} color={sector.type === 'industry' ? 'blue' : 'red'} variant="light">
-                                  {sector.name}
-                                </Badge>
-                              ))}
-                              {stock.hidden && (
-                                <Badge color="gray" variant="filled">
-                                  隐藏
-                                </Badge>
-                              )}
-                            </Group>
-                          </Table.Td>
-                          <Table.Td>
-                            <Group gap={4}>
-                              <Tooltip label="编辑">
-                                <ActionIcon variant="subtle" aria-label="编辑" onClick={() => openEditStock(stock)}>
-                                  <IconPencil size={16} />
-                                </ActionIcon>
-                              </Tooltip>
-                              <Tooltip label="停用并隐藏">
-                                <ActionIcon
-                                  color="gray"
-                                  variant="subtle"
-                                  aria-label="停用并隐藏"
-                                  onClick={() => void softDeleteStock(stock)}
-                                >
-                                  <IconEyeOff size={16} />
-                                </ActionIcon>
-                              </Tooltip>
-                            </Group>
-                          </Table.Td>
                         </Table.Tr>
                       ))
                     )}
@@ -535,73 +361,33 @@ export function App() {
               {activeView === 'sectors' && (
                 <Paper withBorder p="md">
                   <Group justify="space-between" mb="sm">
-                    <Title order={4}>板块列表</Title>
+                    <Title order={4}>行业或概念列表</Title>
                   </Group>
                   <ScrollArea h={560}>
                     <Table striped highlightOnHover verticalSpacing="sm">
                       <Table.Thead>
                         <Table.Tr>
-                          <Table.Th>板块名称</Table.Th>
+                          <Table.Th>名称</Table.Th>
                           <Table.Th>分类</Table.Th>
-                          <Table.Th>操作</Table.Th>
                         </Table.Tr>
                       </Table.Thead>
                       <Table.Tbody>
-                        {sectors.length === 0 ? (
+                        {visibleSectors.length === 0 ? (
                           <Table.Tr>
-                            <Table.Td colSpan={3}>
+                            <Table.Td colSpan={2}>
                               <Text size="sm" c="dimmed">
-                                暂无板块
+                                暂无行业或概念
                               </Text>
                             </Table.Td>
                           </Table.Tr>
                         ) : (
-                          sectors.map((sector) => (
-                            <Table.Tr
-                              key={sector.id}
-                              className={
-                                selectedSectorId === sector.id
-                                  ? 'sector-table-row sector-table-row-selected'
-                                  : 'sector-table-row'
-                              }
-                              onClick={() => openSectorStocks(sector)}
-                            >
+                          visibleSectors.map((sector) => (
+                            <Table.Tr key={sector.id}>
                               <Table.Td><Text size="sm" fw={600} className="sector-name">{sector.name}</Text></Table.Td>
                               <Table.Td>
                                 <Badge size="sm" color={sector.type === 'industry' ? 'blue' : 'red'} variant="light">
-                                  {sector.type === 'industry' ? '行业' : '概念'}
+                                  {sector.type === 'industry' ? 'I' : 'N'}
                                 </Badge>
-                              </Table.Td>
-                              <Table.Td>
-                                <Group gap={4}>
-                                  <Tooltip label="编辑">
-                                    <ActionIcon
-                                      size="sm"
-                                      variant="subtle"
-                                      aria-label="编辑板块"
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        openEditSector(sector);
-                                      }}
-                                    >
-                                      <IconPencil size={14} />
-                                    </ActionIcon>
-                                  </Tooltip>
-                                  <Tooltip label="删除">
-                                    <ActionIcon
-                                      size="sm"
-                                      color="red"
-                                      variant="subtle"
-                                      aria-label="删除板块"
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        void removeSector(sector);
-                                      }}
-                                    >
-                                      <IconTrash size={14} />
-                                    </ActionIcon>
-                                  </Tooltip>
-                                </Group>
                               </Table.Td>
                             </Table.Tr>
                           ))
@@ -609,6 +395,33 @@ export function App() {
                       </Table.Tbody>
                     </Table>
                   </ScrollArea>
+                  <Group justify="space-between" mt="md">
+                    <Group gap="xs">
+                      <Text size="sm" c="dimmed">
+                        每页
+                      </Text>
+                      <Select
+                        size="xs"
+                        w={88}
+                        value={String(sectorPageSize)}
+                        data={[
+                          { value: '20', label: '20' },
+                          { value: '50', label: '50' },
+                          { value: '100', label: '100' }
+                        ]}
+                        onChange={(value) => {
+                          setSectorPageSize(Number(value ?? '20') as PageSize);
+                          setSectorPage(1);
+                        }}
+                      />
+                    </Group>
+                    <Pagination
+                      size="sm"
+                      value={sectorPage}
+                      total={sectorTotalPages}
+                      onChange={setSectorPage}
+                    />
+                  </Group>
                 </Paper>
               )}
             </Box>
@@ -616,7 +429,7 @@ export function App() {
         </Stack>
       </AppShell.Main>
 
-      <Modal opened={stockModalOpen} onClose={() => setStockModalOpen(false)} title={stockForm.id ? '编辑股票' : '新增股票'}>
+      <Modal opened={stockModalOpen} onClose={() => setStockModalOpen(false)} title="新增股票">
         <Stack>
           <TextInput
             label="股票代码"
@@ -640,28 +453,6 @@ export function App() {
             ]}
             onChange={(value) => setStockForm({ ...stockForm, market: (value ?? 'SH') as Market })}
           />
-          <Select
-            label="状态"
-            value={stockForm.status}
-            data={[
-              { value: 'active', label: '启用' },
-              { value: 'inactive', label: '停用' }
-            ]}
-            onChange={(value) => setStockForm({ ...stockForm, status: (value ?? 'active') as StockStatus })}
-          />
-          <MultiSelect
-            label="所属板块"
-            searchable
-            clearable
-            data={sectorOptions}
-            value={stockForm.sectorIds}
-            onChange={(value) => setStockForm({ ...stockForm, sectorIds: value })}
-          />
-          <Switch
-            label="默认列表隐藏"
-            checked={stockForm.hidden}
-            onChange={(event) => setStockForm({ ...stockForm, hidden: event.currentTarget.checked })}
-          />
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setStockModalOpen(false)}>
               取消
@@ -673,10 +464,10 @@ export function App() {
         </Stack>
       </Modal>
 
-      <Modal opened={sectorModalOpen} onClose={() => setSectorModalOpen(false)} title={sectorForm.id ? '编辑板块' : '新增板块'}>
+      <Modal opened={sectorModalOpen} onClose={() => setSectorModalOpen(false)} title="新增行业或概念">
         <Stack>
           <TextInput
-            label="板块名称"
+            label="名称"
             placeholder="半导体"
             value={sectorForm.name}
             onChange={(event) => setSectorForm({ ...sectorForm, name: event.currentTarget.value })}
@@ -702,13 +493,4 @@ export function App() {
       </Modal>
     </AppShell>
   );
-}
-
-function sortStockSectors(sectors: SectorNode[]): SectorNode[] {
-  return [...sectors].sort((left, right) => {
-    if (left.type !== right.type) {
-      return left.type === 'industry' ? -1 : 1;
-    }
-    return left.id - right.id;
-  });
 }
