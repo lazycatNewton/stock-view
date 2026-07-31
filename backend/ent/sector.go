@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"stock-view/backend/ent/sector"
 	"strings"
-	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -19,16 +18,8 @@ type Sector struct {
 	ID int `json:"id,omitempty"`
 	// Globally unique sector name
 	Name string `json:"name,omitempty"`
-	// Parent sector ID; null for level-1 sectors
-	ParentID *int `json:"parent_id,omitempty"`
-	// Sector tree level; allowed values are 1 and 2
-	Level int `json:"level,omitempty"`
-	// Display order among sibling sectors
-	SortOrder int `json:"sort_order,omitempty"`
-	// CreatedAt holds the value of the "created_at" field.
-	CreatedAt time.Time `json:"created_at,omitempty"`
-	// UpdatedAt holds the value of the "updated_at" field.
-	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Sector classification: industry or notion
+	Type sector.Type `json:"type,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the SectorQuery when eager-loading is set.
 	Edges        SectorEdges `json:"edges"`
@@ -37,41 +28,17 @@ type Sector struct {
 
 // SectorEdges holds the relations/edges for other nodes in the graph.
 type SectorEdges struct {
-	// Parent holds the value of the parent edge.
-	Parent *Sector `json:"parent,omitempty"`
-	// Children holds the value of the children edge.
-	Children []*Sector `json:"children,omitempty"`
 	// Stocks holds the value of the stocks edge.
 	Stocks []*Stock `json:"stocks,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
-}
-
-// ParentOrErr returns the Parent value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e SectorEdges) ParentOrErr() (*Sector, error) {
-	if e.Parent != nil {
-		return e.Parent, nil
-	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: sector.Label}
-	}
-	return nil, &NotLoadedError{edge: "parent"}
-}
-
-// ChildrenOrErr returns the Children value or an error if the edge
-// was not loaded in eager-loading.
-func (e SectorEdges) ChildrenOrErr() ([]*Sector, error) {
-	if e.loadedTypes[1] {
-		return e.Children, nil
-	}
-	return nil, &NotLoadedError{edge: "children"}
+	loadedTypes [1]bool
 }
 
 // StocksOrErr returns the Stocks value or an error if the edge
 // was not loaded in eager-loading.
 func (e SectorEdges) StocksOrErr() ([]*Stock, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[0] {
 		return e.Stocks, nil
 	}
 	return nil, &NotLoadedError{edge: "stocks"}
@@ -82,12 +49,10 @@ func (*Sector) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case sector.FieldID, sector.FieldParentID, sector.FieldLevel, sector.FieldSortOrder:
+		case sector.FieldID:
 			values[i] = new(sql.NullInt64)
-		case sector.FieldName:
+		case sector.FieldName, sector.FieldType:
 			values[i] = new(sql.NullString)
-		case sector.FieldCreatedAt, sector.FieldUpdatedAt:
-			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -115,36 +80,11 @@ func (_m *Sector) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case sector.FieldParentID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field parent_id", values[i])
+		case sector.FieldType:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field type", values[i])
 			} else if value.Valid {
-				_m.ParentID = new(int)
-				*_m.ParentID = int(value.Int64)
-			}
-		case sector.FieldLevel:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field level", values[i])
-			} else if value.Valid {
-				_m.Level = int(value.Int64)
-			}
-		case sector.FieldSortOrder:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field sort_order", values[i])
-			} else if value.Valid {
-				_m.SortOrder = int(value.Int64)
-			}
-		case sector.FieldCreatedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field created_at", values[i])
-			} else if value.Valid {
-				_m.CreatedAt = value.Time
-			}
-		case sector.FieldUpdatedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
-			} else if value.Valid {
-				_m.UpdatedAt = value.Time
+				_m.Type = sector.Type(value.String)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -157,16 +97,6 @@ func (_m *Sector) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Sector) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
-}
-
-// QueryParent queries the "parent" edge of the Sector entity.
-func (_m *Sector) QueryParent() *SectorQuery {
-	return NewSectorClient(_m.config).QueryParent(_m)
-}
-
-// QueryChildren queries the "children" edge of the Sector entity.
-func (_m *Sector) QueryChildren() *SectorQuery {
-	return NewSectorClient(_m.config).QueryChildren(_m)
 }
 
 // QueryStocks queries the "stocks" edge of the Sector entity.
@@ -200,22 +130,8 @@ func (_m *Sector) String() string {
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")
-	if v := _m.ParentID; v != nil {
-		builder.WriteString("parent_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	builder.WriteString("level=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Level))
-	builder.WriteString(", ")
-	builder.WriteString("sort_order=")
-	builder.WriteString(fmt.Sprintf("%v", _m.SortOrder))
-	builder.WriteString(", ")
-	builder.WriteString("created_at=")
-	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
-	builder.WriteString(", ")
-	builder.WriteString("updated_at=")
-	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString("type=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Type))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -5,13 +5,11 @@ import {
   Badge,
   Box,
   Button,
-  Divider,
   Group,
   Loader,
   Modal,
   MultiSelect,
   NavLink,
-  NumberInput,
   Pagination,
   Paper,
   ScrollArea,
@@ -28,7 +26,6 @@ import {
   IconAlertCircle,
   IconBuildingBank,
   IconEyeOff,
-  IconHierarchy2,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconPencil,
@@ -49,7 +46,7 @@ import {
   updateSector,
   updateStock
 } from './api/client';
-import type { Market, SectorNode, StockRow, StockStatus } from './types/domain';
+import type { Market, SectorNode, SectorType, StockRow, StockStatus } from './types/domain';
 
 interface StockFormState {
   id?: number;
@@ -64,17 +61,11 @@ interface StockFormState {
 interface SectorFormState {
   id?: number;
   name: string;
-  parentId: string | null;
-  sortOrder: number;
+  type: SectorType;
 }
 
 type ActiveView = 'stocks' | 'sectors';
 type PageSize = 20 | 50 | 100;
-
-interface SectorTableRow {
-  sector: SectorNode;
-  parentName: string | null;
-}
 
 const emptyStockForm: StockFormState = {
   code: '',
@@ -87,14 +78,12 @@ const emptyStockForm: StockFormState = {
 
 const emptySectorForm: SectorFormState = {
   name: '',
-  parentId: null,
-  sortOrder: 0
+  type: 'industry'
 };
 
 export function App() {
   const [stocks, setStocks] = useState<StockRow[]>([]);
-  const [sectorTree, setSectorTree] = useState<SectorNode[]>([]);
-  const [flatSectors, setFlatSectors] = useState<SectorNode[]>([]);
+  const [sectors, setSectors] = useState<SectorNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,9 +93,6 @@ export function App() {
   const [sectorForm, setSectorForm] = useState<SectorFormState>(emptySectorForm);
   const [stockSearchInput, setStockSearchInput] = useState('');
   const [stockQuery, setStockQuery] = useState('');
-  const [hoveredParentSectorId, setHoveredParentSectorId] = useState<string | null>(null);
-  const [selectedParentSectorId, setSelectedParentSectorId] = useState<string | null>(null);
-  const [selectedChildSectorId, setSelectedChildSectorId] = useState<string | null>(null);
   const [selectedSectorId, setSelectedSectorId] = useState<number | null>(null);
   const [activeView, setActiveView] = useState<ActiveView>('stocks');
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -119,21 +105,19 @@ export function App() {
     setLoading(true);
     setError(null);
     try {
-      const [nextStocks, nextSectorTree, nextFlatSectors] = await Promise.all([
+      const [nextStocks, nextSectors] = await Promise.all([
         listStocks({
           page,
           page_size: pageSize,
           q: stockQuery || undefined,
           sector_id: selectedSectorId ?? undefined
         }),
-        listSectors(),
-        listSectors(true)
+        listSectors()
       ]);
       setStocks(nextStocks.items ?? []);
       setStockTotal(nextStocks.total);
       setStockTotalPages(nextStocks.total_pages);
-      setSectorTree(nextSectorTree);
-      setFlatSectors(nextFlatSectors);
+      setSectors(nextSectors);
     } catch (err) {
       setError(err instanceof Error ? err.message : '加载数据失败');
     } finally {
@@ -147,39 +131,16 @@ export function App() {
 
   const sectorOptions = useMemo(
     () =>
-      flatSectors.map((sector) => ({
+      sectors.map((sector) => ({
         value: String(sector.id),
-        label: `${'  '.repeat(sector.level - 1)}${sector.name}`
+        label: sector.name
       })),
-    [flatSectors]
-  );
-
-  const parentOptions = useMemo(
-    () =>
-      flatSectors
-        .filter((sector) => sector.level < 2 && sector.id !== sectorForm.id)
-        .map((sector) => ({
-          value: String(sector.id),
-          label: `${'  '.repeat(sector.level - 1)}${sector.name}`
-        })),
-    [flatSectors, sectorForm.id]
+    [sectors]
   );
 
   const selectedSector = useMemo(
-    () => flatSectors.find((sector) => sector.id === selectedSectorId) ?? null,
-    [flatSectors, selectedSectorId]
-  );
-
-  const sectorTableRows = useMemo(() => flattenSectorRows(sectorTree), [sectorTree]);
-
-  const levelOneSectorOptions = useMemo(
-    () => sectorTree,
-    [sectorTree]
-  );
-
-  const hoveredParentSector = useMemo(
-    () => sectorTree.find((sector) => String(sector.id) === hoveredParentSectorId) ?? null,
-    [hoveredParentSectorId, sectorTree]
+    () => sectors.find((sector) => sector.id === selectedSectorId) ?? null,
+    [sectors, selectedSectorId]
   );
 
   const visibleStocks = stocks;
@@ -198,29 +159,14 @@ export function App() {
     setPage(1);
   };
 
-  const selectSector = (sector: SectorNode) => {
-    if (sector.level === 1) {
-      setSelectedParentSectorId(String(sector.id));
-      setSelectedChildSectorId(null);
-      selectSectorFilter(sector.id);
-      return;
-    }
-    setSelectedParentSectorId(sector.parent_id ? String(sector.parent_id) : null);
-    setSelectedChildSectorId(String(sector.id));
-    selectSectorFilter(sector.id);
-  };
-
   const clearStockFilters = () => {
     setStockSearchInput('');
     setStockQuery('');
-    setSelectedParentSectorId(null);
-    setSelectedChildSectorId(null);
-    setHoveredParentSectorId(null);
     selectSectorFilter(null);
   };
 
   const openSectorStocks = (sector: SectorNode) => {
-    selectSector(sector);
+    selectSectorFilter(sector.id);
     setActiveView('stocks');
   };
 
@@ -251,8 +197,7 @@ export function App() {
     setSectorForm({
       id: sector.id,
       name: sector.name,
-      parentId: sector.parent_id ? String(sector.parent_id) : null,
-      sortOrder: sector.sort_order
+      type: sector.type
     });
     setSectorModalOpen(true);
   };
@@ -289,8 +234,7 @@ export function App() {
     try {
       const payload = {
         name: sectorForm.name.trim(),
-        parent_id: sectorForm.parentId ? Number(sectorForm.parentId) : null,
-        sort_order: sectorForm.sortOrder
+        type: sectorForm.type
       };
       if (sectorForm.id) {
         await updateSector(sectorForm.id, payload);
@@ -320,13 +264,13 @@ export function App() {
   };
 
   const removeSector = async (sector: SectorNode) => {
-    if (!window.confirm(`确定删除板块 ${sector.name} 及其子板块，并移除相关股票标记吗？`)) {
+    if (!window.confirm(`确定删除板块 ${sector.name} 并移除相关股票标记吗？`)) {
       return;
     }
     setError(null);
     try {
       await deleteSector(sector.id);
-      if (selectedSectorId !== null && sectorSubtreeIDs(sector).includes(selectedSectorId)) {
+      if (selectedSectorId === sector.id) {
         clearStockFilters();
       } else {
         await loadData();
@@ -373,7 +317,7 @@ export function App() {
           <NavLink
             active={activeView === 'sectors'}
             label="板块树"
-            leftSection={<IconHierarchy2 size={18} />}
+            leftSection={<IconBuildingBank size={18} />}
             onClick={() => setActiveView('sectors')}
           />
         </Stack>
@@ -383,9 +327,9 @@ export function App() {
         <Stack gap="md">
           <Group justify="space-between" align="flex-end">
             <Box>
-              <Title order={2}>{activeView === 'stocks' ? '股票-板块关系管理' : '板块树管理'}</Title>
+              <Title order={2}>{activeView === 'stocks' ? '股票-板块关系管理' : '板块管理'}</Title>
               <Text size="sm" c="dimmed">
-                {activeView === 'stocks' ? '维护A股基础信息、两级板块树和多板块归属。' : '维护全局唯一的两级板块层级。'}
+                {activeView === 'stocks' ? '维护A股基础信息、行业/概念板块和多板块归属。' : '维护全局唯一的行业和概念板块。'}
               </Text>
             </Box>
             <Group gap="xs">
@@ -395,7 +339,7 @@ export function App() {
                 </Button>
               )}
               {activeView === 'sectors' && (
-                <Button leftSection={<IconHierarchy2 size={16} />} onClick={openCreateSector}>
+                <Button leftSection={<IconPlus size={16} />} onClick={openCreateSector}>
                   新增板块
                 </Button>
               )}
@@ -464,56 +408,26 @@ export function App() {
                     <Text size="sm" fw={500} mb={4}>
                       板块筛选
                     </Text>
-                    {levelOneSectorOptions.length === 0 ? (
+                    {sectors.length === 0 ? (
                       <Text size="sm" c="dimmed">
                         暂无板块
                       </Text>
                     ) : (
                       <Group gap="xs" align="flex-start" wrap="nowrap" className="sector-filter-scroll">
-                        {levelOneSectorOptions.map((sector) => {
-                          const hovered = hoveredParentSector?.id === sector.id;
-                          const selected = selectedParentSectorId === String(sector.id) && !selectedChildSectorId;
-                          return (
-                            <Box
-                              key={sector.id}
-                              className="sector-filter-item"
-                              onMouseEnter={() => setHoveredParentSectorId(String(sector.id))}
-                              onMouseLeave={() => setHoveredParentSectorId(null)}
-                            >
-                              <button
-                                type="button"
-                                className={
-                                  selected
-                                    ? 'sector-filter-link sector-filter-link-active'
-                                    : 'sector-filter-link'
-                                }
-                                onClick={() => selectSector(sector)}
-                              >
-                                {sector.name}
-                              </button>
-                              {hovered && (sector.children?.length ?? 0) > 0 && (
-                                <Paper shadow="sm" className="sector-filter-children">
-                                  <Stack gap={4}>
-                                    {sector.children?.map((child) => (
-                                      <button
-                                        key={child.id}
-                                        type="button"
-                                        className={
-                                          selectedChildSectorId === String(child.id)
-                                            ? 'sector-filter-option sector-filter-option-active'
-                                            : 'sector-filter-option'
-                                        }
-                                        onClick={() => selectSector(child)}
-                                      >
-                                        {child.name}
-                                      </button>
-                                    ))}
-                                  </Stack>
-                                </Paper>
-                              )}
-                            </Box>
-                          );
-                        })}
+                        {sectors.map((sector) => (
+                          <button
+                            key={sector.id}
+                            type="button"
+                            className={
+                              selectedSectorId === sector.id
+                                ? 'sector-filter-link sector-filter-link-active'
+                                : 'sector-filter-link'
+                            }
+                            onClick={() => selectSectorFilter(sector.id)}
+                          >
+                            {sector.name}
+                          </button>
+                        ))}
                       </Group>
                     )}
                   </Box>
@@ -552,8 +466,8 @@ export function App() {
                           </Table.Td>
                           <Table.Td>
                             <Group gap={6}>
-                              {(stock.sectors ?? []).map((sector) => (
-                                <Badge key={sector.id} variant="outline">
+                              {sortStockSectors(stock.sectors ?? []).map((sector) => (
+                                <Badge key={sector.id} color={sector.type === 'industry' ? 'blue' : 'red'} variant="light">
                                   {sector.name}
                                 </Badge>
                               ))}
@@ -621,32 +535,28 @@ export function App() {
               {activeView === 'sectors' && (
                 <Paper withBorder p="md">
                   <Group justify="space-between" mb="sm">
-                    <Title order={4}>板块联级表格</Title>
-                    <Badge variant="light">最多2层</Badge>
+                    <Title order={4}>板块列表</Title>
                   </Group>
-                  <Divider mb="sm" />
                   <ScrollArea h={560}>
                     <Table striped highlightOnHover verticalSpacing="sm">
                       <Table.Thead>
                         <Table.Tr>
                           <Table.Th>板块名称</Table.Th>
-                          <Table.Th>层级</Table.Th>
-                          <Table.Th>父级板块</Table.Th>
-                          <Table.Th>排序</Table.Th>
+                          <Table.Th>分类</Table.Th>
                           <Table.Th>操作</Table.Th>
                         </Table.Tr>
                       </Table.Thead>
                       <Table.Tbody>
-                        {sectorTableRows.length === 0 ? (
+                        {sectors.length === 0 ? (
                           <Table.Tr>
-                            <Table.Td colSpan={5}>
+                            <Table.Td colSpan={3}>
                               <Text size="sm" c="dimmed">
                                 暂无板块
                               </Text>
                             </Table.Td>
                           </Table.Tr>
                         ) : (
-                          sectorTableRows.map(({ sector, parentName }) => (
+                          sectors.map((sector) => (
                             <Table.Tr
                               key={sector.id}
                               className={
@@ -656,25 +566,12 @@ export function App() {
                               }
                               onClick={() => openSectorStocks(sector)}
                             >
+                              <Table.Td><Text size="sm" fw={600} className="sector-name">{sector.name}</Text></Table.Td>
                               <Table.Td>
-                                <Group gap={8} wrap="nowrap" pl={sector.level === 2 ? 24 : 0}>
-                                  {sector.level === 2 && <Box className="sector-child-marker" />}
-                                  <Text size="sm" fw={sector.level === 1 ? 600 : 400} className="sector-name">
-                                    {sector.name}
-                                  </Text>
-                                </Group>
-                              </Table.Td>
-                              <Table.Td>
-                                <Badge size="sm" variant="light">
-                                  {sector.level === 1 ? '一级' : '二级'}
+                                <Badge size="sm" color={sector.type === 'industry' ? 'blue' : 'red'} variant="light">
+                                  {sector.type === 'industry' ? '行业' : '概念'}
                                 </Badge>
                               </Table.Td>
-                              <Table.Td>
-                                <Text size="sm" c={parentName ? undefined : 'dimmed'}>
-                                  {parentName ?? '-'}
-                                </Text>
-                              </Table.Td>
-                              <Table.Td>{sector.sort_order}</Table.Td>
                               <Table.Td>
                                 <Group gap={4}>
                                   <Tooltip label="编辑">
@@ -785,18 +682,13 @@ export function App() {
             onChange={(event) => setSectorForm({ ...sectorForm, name: event.currentTarget.value })}
           />
           <Select
-            label="父级板块"
-            placeholder="一级板块"
-            clearable
-            searchable
-            data={parentOptions}
-            value={sectorForm.parentId}
-            onChange={(value) => setSectorForm({ ...sectorForm, parentId: value })}
-          />
-          <NumberInput
-            label="排序"
-            value={sectorForm.sortOrder}
-            onChange={(value) => setSectorForm({ ...sectorForm, sortOrder: Number(value) || 0 })}
+            label="分类"
+            data={[
+              { value: 'industry', label: '行业' },
+              { value: 'notion', label: '概念' }
+            ]}
+            value={sectorForm.type}
+            onChange={(value) => setSectorForm({ ...sectorForm, type: (value ?? 'industry') as SectorType })}
           />
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setSectorModalOpen(false)}>
@@ -812,13 +704,11 @@ export function App() {
   );
 }
 
-function flattenSectorRows(sectors: SectorNode[], parentName: string | null = null): SectorTableRow[] {
-  return sectors.flatMap((sector) => [
-    { sector, parentName },
-    ...flattenSectorRows(sector.children ?? [], sector.name)
-  ]);
-}
-
-function sectorSubtreeIDs(sector: SectorNode): number[] {
-  return [sector.id, ...(sector.children ?? []).flatMap(sectorSubtreeIDs)];
+function sortStockSectors(sectors: SectorNode[]): SectorNode[] {
+  return [...sectors].sort((left, right) => {
+    if (left.type !== right.type) {
+      return left.type === 'industry' ? -1 : 1;
+    }
+    return left.id - right.id;
+  });
 }

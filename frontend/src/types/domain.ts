@@ -1,16 +1,12 @@
 export type Market = 'SH' | 'SZ' | 'BJ';
 
 export type StockStatus = 'active' | 'inactive';
+export type SectorType = 'industry' | 'notion';
 
 export interface SectorNode {
   id: number;
   name: string;
-  parent_id: number | null;
-  level: 1 | 2;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-  children?: SectorNode[];
+  type: SectorType;
 }
 
 export interface StockRow {
@@ -60,12 +56,10 @@ export interface StockPatch {
 
 export interface SectorPayload {
   name: string;
-  parent_id: number | null;
-  sort_order?: number;
+  type: SectorType;
 }
 
 export interface SectorPatch {
   name?: string;
-  parent_id?: number | null;
-  sort_order?: number;
+  type?: SectorType;
 }

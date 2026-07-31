@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -38,14 +37,9 @@ type paginatedStockResponse struct {
 }
 
 type sectorResponse struct {
-	ID        int               `json:"id"`
-	Name      string            `json:"name"`
-	ParentID  *int              `json:"parent_id"`
-	Level     int               `json:"level"`
-	SortOrder int               `json:"sort_order"`
-	Children  []*sectorResponse `json:"children,omitempty"`
-	CreatedAt string            `json:"created_at"`
-	UpdatedAt string            `json:"updated_at"`
+	ID   int            `json:"id"`
+	Name string         `json:"name"`
+	Type sectorpkg.Type `json:"type"`
 }
 
 type createStockRequest struct {
@@ -67,9 +61,8 @@ type updateStockRequest struct {
 }
 
 type createSectorRequest struct {
-	Name      string `json:"name"`
-	ParentID  *int   `json:"parent_id"`
-	SortOrder *int   `json:"sort_order"`
+	Name string         `json:"name"`
+	Type sectorpkg.Type `json:"type"`
 }
 
 func listStocks(c *gin.Context) {
@@ -103,16 +96,7 @@ func listStocks(c *gin.Context) {
 			respondError(c, http.StatusBadRequest, "invalid sector_id")
 			return
 		}
-		sectors, err := collectSectorSubtree(ctx, database.Ent.Sector, id)
-		if err != nil {
-			respondEntError(c, err)
-			return
-		}
-		sectorIDs := make([]int, 0, len(sectors))
-		for _, sector := range sectors {
-			sectorIDs = append(sectorIDs, sector.ID)
-		}
-		query.Where(stockpkg.HasSectorsWith(sectorpkg.IDIn(sectorIDs...)))
+		query.Where(stockpkg.HasSectorsWith(sectorpkg.IDEQ(id)))
 	}
 
 	total, err := query.Clone().Count(ctx)
@@ -288,23 +272,18 @@ func respondStockByID(c *gin.Context, id int, status int) {
 func listSectors(c *gin.Context) {
 	ctx := c.Request.Context()
 	sectors, err := database.Ent.Sector.Query().
-		Order(sectorpkg.ByLevel(), sectorpkg.BySortOrder(), sectorpkg.ByName()).
+		Order(sectorpkg.ByType(), sectorpkg.ByID()).
 		All(ctx)
 	if err != nil {
 		respondEntError(c, err)
 		return
 	}
 
-	nodes := make([]*sectorResponse, 0, len(sectors))
+	result := make([]sectorResponse, 0, len(sectors))
 	for _, item := range sectors {
-		node := sectorToResponse(item)
-		nodes = append(nodes, &node)
+		result = append(result, sectorToResponse(item))
 	}
-	if c.Query("flat") == "true" {
-		c.JSON(http.StatusOK, nodes)
-		return
-	}
-	c.JSON(http.StatusOK, buildSectorTree(nodes))
+	c.JSON(http.StatusOK, result)
 }
 
 func createSector(c *gin.Context) {
@@ -314,21 +293,15 @@ func createSector(c *gin.Context) {
 	}
 	req.Name = strings.TrimSpace(req.Name)
 
-	ctx := c.Request.Context()
-	level, err := levelForParent(ctx, req.ParentID)
-	if err != nil {
-		respondError(c, http.StatusBadRequest, err.Error())
+	if !validSectorType(req.Type) {
+		respondError(c, http.StatusBadRequest, "invalid sector type")
 		return
 	}
 
 	create := database.Ent.Sector.Create().
 		SetName(req.Name).
-		SetLevel(level).
-		SetNillableParentID(req.ParentID)
-	if req.SortOrder != nil {
-		create.SetSortOrder(*req.SortOrder)
-	}
-	created, err := create.Save(ctx)
+		SetType(req.Type)
+	created, err := create.Save(c.Request.Context())
 	if err != nil {
 		respondEntError(c, err)
 		return
@@ -359,19 +332,7 @@ func updateSector(c *gin.Context) {
 		return
 	}
 
-	ctx := c.Request.Context()
-	tx, err := database.Ent.Tx(ctx)
-	if err != nil {
-		respondEntError(c, err)
-		return
-	}
-	defer rollbackUnlessCommitted(tx)
-
-	update := tx.Sector.UpdateOneID(id)
-	var relevel *struct {
-		oldLevel int
-		newLevel int
-	}
+	update := database.Ent.Sector.UpdateOneID(id)
 	if value, exists := raw["name"]; exists {
 		var name string
 		if err := json.Unmarshal(value, &name); err != nil {
@@ -380,54 +341,17 @@ func updateSector(c *gin.Context) {
 		}
 		update.SetName(strings.TrimSpace(name))
 	}
-	if value, exists := raw["sort_order"]; exists {
-		var sortOrder int
-		if err := json.Unmarshal(value, &sortOrder); err != nil {
-			respondError(c, http.StatusBadRequest, "invalid sort_order")
+	if value, exists := raw["type"]; exists {
+		var sectorType sectorpkg.Type
+		if err := json.Unmarshal(value, &sectorType); err != nil || !validSectorType(sectorType) {
+			respondError(c, http.StatusBadRequest, "invalid sector type")
 			return
 		}
-		update.SetSortOrder(sortOrder)
-	}
-	if value, exists := raw["parent_id"]; exists {
-		parentID, err := decodeNullableInt(value)
-		if err != nil {
-			respondError(c, http.StatusBadRequest, "invalid parent_id")
-			return
-		}
-		current, err := tx.Sector.Get(ctx, id)
-		if err != nil {
-			respondEntError(c, err)
-			return
-		}
-		newLevel, err := validateSectorMove(ctx, tx.Sector, id, parentID)
-		if err != nil {
-			respondError(c, http.StatusBadRequest, err.Error())
-			return
-		}
-		relevel = &struct {
-			oldLevel int
-			newLevel int
-		}{oldLevel: current.Level, newLevel: newLevel}
-		if parentID == nil {
-			update.ClearParentID().SetLevel(newLevel)
-		} else {
-			update.SetParentID(*parentID).SetLevel(newLevel)
-		}
+		update.SetType(sectorType)
 	}
 
-	updated, err := update.Save(ctx)
+	updated, err := update.Save(c.Request.Context())
 	if err != nil {
-		respondEntError(c, err)
-		return
-	}
-	if relevel != nil {
-		if err := relevelDescendants(ctx, tx.Sector, id, relevel.oldLevel, relevel.newLevel); err != nil {
-			respondEntError(c, err)
-			return
-		}
-		updated.Level = relevel.newLevel
-	}
-	if err := tx.Commit(); err != nil {
 		respondEntError(c, err)
 		return
 	}
@@ -447,46 +371,19 @@ func deleteSector(c *gin.Context) {
 	}
 	defer rollbackUnlessCommitted(tx)
 
-	nodes, err := collectSectorSubtree(ctx, tx.Sector, id)
-	if err != nil {
+	if _, err := tx.Sector.UpdateOneID(id).ClearStocks().Save(ctx); err != nil {
 		respondEntError(c, err)
 		return
 	}
-	sort.Slice(nodes, func(i, j int) bool {
-		return nodes[i].Level > nodes[j].Level
-	})
-	for _, node := range nodes {
-		if _, err := tx.Sector.UpdateOneID(node.ID).ClearStocks().Save(ctx); err != nil {
-			respondEntError(c, err)
-			return
-		}
-		if err := tx.Sector.DeleteOneID(node.ID).Exec(ctx); err != nil {
-			respondEntError(c, err)
-			return
-		}
+	if err := tx.Sector.DeleteOneID(id).Exec(ctx); err != nil {
+		respondEntError(c, err)
+		return
 	}
 	if err := tx.Commit(); err != nil {
 		respondEntError(c, err)
 		return
 	}
 	c.Status(http.StatusNoContent)
-}
-
-func levelForParent(ctx context.Context, parentID *int) (int, error) {
-	if parentID == nil {
-		return 1, nil
-	}
-	parent, err := database.Ent.Sector.Get(ctx, *parentID)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return 0, fmt.Errorf("parent sector not found")
-		}
-		return 0, err
-	}
-	if parent.Level >= 2 {
-		return 0, fmt.Errorf("sector level cannot exceed 2")
-	}
-	return parent.Level + 1, nil
 }
 
 func stockToResponse(item *ent.Stock) stockResponse {
@@ -511,36 +408,14 @@ func stockToResponse(item *ent.Stock) stockResponse {
 
 func sectorToResponse(item *ent.Sector) sectorResponse {
 	return sectorResponse{
-		ID:        item.ID,
-		Name:      item.Name,
-		ParentID:  item.ParentID,
-		Level:     item.Level,
-		SortOrder: item.SortOrder,
-		CreatedAt: item.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt: item.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		ID:   item.ID,
+		Name: item.Name,
+		Type: item.Type,
 	}
 }
 
-func buildSectorTree(nodes []*sectorResponse) []*sectorResponse {
-	byID := make(map[int]*sectorResponse, len(nodes))
-	for _, node := range nodes {
-		node.Children = nil
-		byID[node.ID] = node
-	}
-	roots := []*sectorResponse{}
-	for _, node := range nodes {
-		if node.ParentID == nil {
-			roots = append(roots, node)
-			continue
-		}
-		parent, ok := byID[*node.ParentID]
-		if !ok {
-			roots = append(roots, node)
-			continue
-		}
-		parent.Children = append(parent.Children, node)
-	}
-	return roots
+func validSectorType(value sectorpkg.Type) bool {
+	return value == sectorpkg.TypeIndustry || value == sectorpkg.TypeNotion
 }
 
 func ensureSectorsExist(ctx context.Context, client *ent.SectorClient, ids []int) error {
@@ -556,101 +431,6 @@ func ensureSectorsExist(ctx context.Context, client *ent.SectorClient, ids []int
 		return fmt.Errorf("one or more sectors do not exist")
 	}
 	return nil
-}
-
-func validateSectorMove(ctx context.Context, client *ent.SectorClient, id int, parentID *int) (int, error) {
-	current, err := client.Get(ctx, id)
-	if err != nil {
-		return 0, err
-	}
-	if parentID == nil {
-		return 1, ensureSubtreeDepth(ctx, client, id, 1)
-	}
-	if *parentID == id {
-		return 0, fmt.Errorf("sector cannot be its own parent")
-	}
-	descendants, err := collectSectorSubtree(ctx, client, id)
-	if err != nil {
-		return 0, err
-	}
-	for _, descendant := range descendants {
-		if descendant.ID == *parentID {
-			return 0, fmt.Errorf("sector cannot move under its descendant")
-		}
-	}
-	parent, err := client.Get(ctx, *parentID)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return 0, fmt.Errorf("parent sector not found")
-		}
-		return 0, err
-	}
-	newLevel := parent.Level + 1
-	if newLevel > 2 {
-		return 0, fmt.Errorf("sector level cannot exceed 2")
-	}
-	if err := ensureSubtreeDepth(ctx, client, current.ID, newLevel); err != nil {
-		return 0, err
-	}
-	return newLevel, nil
-}
-
-func ensureSubtreeDepth(ctx context.Context, client *ent.SectorClient, rootID int, rootLevel int) error {
-	nodes, err := collectSectorSubtree(ctx, client, rootID)
-	if err != nil {
-		return err
-	}
-	var currentRootLevel int
-	for _, node := range nodes {
-		if node.ID == rootID {
-			currentRootLevel = node.Level
-			break
-		}
-	}
-	for _, node := range nodes {
-		level := rootLevel + (node.Level - currentRootLevel)
-		if level > 2 {
-			return fmt.Errorf("moving this sector would exceed the 2-level limit")
-		}
-	}
-	return nil
-}
-
-func relevelDescendants(ctx context.Context, client *ent.SectorClient, rootID int, oldRootLevel int, newRootLevel int) error {
-	nodes, err := collectSectorSubtree(ctx, client, rootID)
-	if err != nil {
-		return err
-	}
-	for _, node := range nodes {
-		if node.ID == rootID {
-			continue
-		}
-		level := newRootLevel + (node.Level - oldRootLevel)
-		if _, err := client.UpdateOneID(node.ID).SetLevel(level).Save(ctx); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func collectSectorSubtree(ctx context.Context, client *ent.SectorClient, rootID int) ([]*ent.Sector, error) {
-	root, err := client.Get(ctx, rootID)
-	if err != nil {
-		return nil, err
-	}
-	result := []*ent.Sector{root}
-	children, err := client.Query().Where(sectorpkg.ParentIDEQ(rootID)).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, child := range children {
-		childTree, err := collectSectorSubtree(ctx, client, child.ID)
-		if err != nil {
-			return nil, err
-		}
-		result = append(result, childTree...)
-	}
-	return result, nil
 }
 
 func uniqueInts(values []int) []int {
@@ -722,17 +502,6 @@ func bindJSON(c *gin.Context, target any) bool {
 		return false
 	}
 	return true
-}
-
-func decodeNullableInt(raw json.RawMessage) (*int, error) {
-	if string(raw) == "null" {
-		return nil, nil
-	}
-	var value int
-	if err := json.Unmarshal(raw, &value); err != nil {
-		return nil, err
-	}
-	return &value, nil
 }
 
 func rollbackUnlessCommitted(tx *ent.Tx) {

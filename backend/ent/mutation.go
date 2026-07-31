@@ -32,28 +32,18 @@ const (
 // SectorMutation represents an operation that mutates the Sector nodes in the graph.
 type SectorMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *int
-	name            *string
-	level           *int
-	addlevel        *int
-	sort_order      *int
-	addsort_order   *int
-	created_at      *time.Time
-	updated_at      *time.Time
-	clearedFields   map[string]struct{}
-	parent          *int
-	clearedparent   bool
-	children        map[int]struct{}
-	removedchildren map[int]struct{}
-	clearedchildren bool
-	stocks          map[int]struct{}
-	removedstocks   map[int]struct{}
-	clearedstocks   bool
-	done            bool
-	oldValue        func(context.Context) (*Sector, error)
-	predicates      []predicate.Sector
+	op            Op
+	typ           string
+	id            *int
+	name          *string
+	_type         *sector.Type
+	clearedFields map[string]struct{}
+	stocks        map[int]struct{}
+	removedstocks map[int]struct{}
+	clearedstocks bool
+	done          bool
+	oldValue      func(context.Context) (*Sector, error)
+	predicates    []predicate.Sector
 }
 
 var _ ent.Mutation = (*SectorMutation)(nil)
@@ -190,318 +180,40 @@ func (m *SectorMutation) ResetName() {
 	m.name = nil
 }
 
-// SetParentID sets the "parent_id" field.
-func (m *SectorMutation) SetParentID(i int) {
-	m.parent = &i
+// SetType sets the "type" field.
+func (m *SectorMutation) SetType(s sector.Type) {
+	m._type = &s
 }
 
-// ParentID returns the value of the "parent_id" field in the mutation.
-func (m *SectorMutation) ParentID() (r int, exists bool) {
-	v := m.parent
+// GetType returns the value of the "type" field in the mutation.
+func (m *SectorMutation) GetType() (r sector.Type, exists bool) {
+	v := m._type
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldParentID returns the old "parent_id" field's value of the Sector entity.
+// OldType returns the old "type" field's value of the Sector entity.
 // If the Sector object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SectorMutation) OldParentID(ctx context.Context) (v *int, err error) {
+func (m *SectorMutation) OldType(ctx context.Context) (v sector.Type, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldParentID is only allowed on UpdateOne operations")
+		return v, errors.New("OldType is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldParentID requires an ID field in the mutation")
+		return v, errors.New("OldType requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldParentID: %w", err)
+		return v, fmt.Errorf("querying old value for OldType: %w", err)
 	}
-	return oldValue.ParentID, nil
+	return oldValue.Type, nil
 }
 
-// ClearParentID clears the value of the "parent_id" field.
-func (m *SectorMutation) ClearParentID() {
-	m.parent = nil
-	m.clearedFields[sector.FieldParentID] = struct{}{}
-}
-
-// ParentIDCleared returns if the "parent_id" field was cleared in this mutation.
-func (m *SectorMutation) ParentIDCleared() bool {
-	_, ok := m.clearedFields[sector.FieldParentID]
-	return ok
-}
-
-// ResetParentID resets all changes to the "parent_id" field.
-func (m *SectorMutation) ResetParentID() {
-	m.parent = nil
-	delete(m.clearedFields, sector.FieldParentID)
-}
-
-// SetLevel sets the "level" field.
-func (m *SectorMutation) SetLevel(i int) {
-	m.level = &i
-	m.addlevel = nil
-}
-
-// Level returns the value of the "level" field in the mutation.
-func (m *SectorMutation) Level() (r int, exists bool) {
-	v := m.level
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldLevel returns the old "level" field's value of the Sector entity.
-// If the Sector object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SectorMutation) OldLevel(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldLevel is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldLevel requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLevel: %w", err)
-	}
-	return oldValue.Level, nil
-}
-
-// AddLevel adds i to the "level" field.
-func (m *SectorMutation) AddLevel(i int) {
-	if m.addlevel != nil {
-		*m.addlevel += i
-	} else {
-		m.addlevel = &i
-	}
-}
-
-// AddedLevel returns the value that was added to the "level" field in this mutation.
-func (m *SectorMutation) AddedLevel() (r int, exists bool) {
-	v := m.addlevel
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetLevel resets all changes to the "level" field.
-func (m *SectorMutation) ResetLevel() {
-	m.level = nil
-	m.addlevel = nil
-}
-
-// SetSortOrder sets the "sort_order" field.
-func (m *SectorMutation) SetSortOrder(i int) {
-	m.sort_order = &i
-	m.addsort_order = nil
-}
-
-// SortOrder returns the value of the "sort_order" field in the mutation.
-func (m *SectorMutation) SortOrder() (r int, exists bool) {
-	v := m.sort_order
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSortOrder returns the old "sort_order" field's value of the Sector entity.
-// If the Sector object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SectorMutation) OldSortOrder(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSortOrder is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSortOrder requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSortOrder: %w", err)
-	}
-	return oldValue.SortOrder, nil
-}
-
-// AddSortOrder adds i to the "sort_order" field.
-func (m *SectorMutation) AddSortOrder(i int) {
-	if m.addsort_order != nil {
-		*m.addsort_order += i
-	} else {
-		m.addsort_order = &i
-	}
-}
-
-// AddedSortOrder returns the value that was added to the "sort_order" field in this mutation.
-func (m *SectorMutation) AddedSortOrder() (r int, exists bool) {
-	v := m.addsort_order
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetSortOrder resets all changes to the "sort_order" field.
-func (m *SectorMutation) ResetSortOrder() {
-	m.sort_order = nil
-	m.addsort_order = nil
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *SectorMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *SectorMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the Sector entity.
-// If the Sector object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SectorMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *SectorMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *SectorMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *SectorMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the Sector entity.
-// If the Sector object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SectorMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *SectorMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
-// ClearParent clears the "parent" edge to the Sector entity.
-func (m *SectorMutation) ClearParent() {
-	m.clearedparent = true
-	m.clearedFields[sector.FieldParentID] = struct{}{}
-}
-
-// ParentCleared reports if the "parent" edge to the Sector entity was cleared.
-func (m *SectorMutation) ParentCleared() bool {
-	return m.ParentIDCleared() || m.clearedparent
-}
-
-// ParentIDs returns the "parent" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ParentID instead. It exists only for internal usage by the builders.
-func (m *SectorMutation) ParentIDs() (ids []int) {
-	if id := m.parent; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetParent resets all changes to the "parent" edge.
-func (m *SectorMutation) ResetParent() {
-	m.parent = nil
-	m.clearedparent = false
-}
-
-// AddChildIDs adds the "children" edge to the Sector entity by ids.
-func (m *SectorMutation) AddChildIDs(ids ...int) {
-	if m.children == nil {
-		m.children = make(map[int]struct{})
-	}
-	for i := range ids {
-		m.children[ids[i]] = struct{}{}
-	}
-}
-
-// ClearChildren clears the "children" edge to the Sector entity.
-func (m *SectorMutation) ClearChildren() {
-	m.clearedchildren = true
-}
-
-// ChildrenCleared reports if the "children" edge to the Sector entity was cleared.
-func (m *SectorMutation) ChildrenCleared() bool {
-	return m.clearedchildren
-}
-
-// RemoveChildIDs removes the "children" edge to the Sector entity by IDs.
-func (m *SectorMutation) RemoveChildIDs(ids ...int) {
-	if m.removedchildren == nil {
-		m.removedchildren = make(map[int]struct{})
-	}
-	for i := range ids {
-		delete(m.children, ids[i])
-		m.removedchildren[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedChildren returns the removed IDs of the "children" edge to the Sector entity.
-func (m *SectorMutation) RemovedChildrenIDs() (ids []int) {
-	for id := range m.removedchildren {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ChildrenIDs returns the "children" edge IDs in the mutation.
-func (m *SectorMutation) ChildrenIDs() (ids []int) {
-	for id := range m.children {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetChildren resets all changes to the "children" edge.
-func (m *SectorMutation) ResetChildren() {
-	m.children = nil
-	m.clearedchildren = false
-	m.removedchildren = nil
+// ResetType resets all changes to the "type" field.
+func (m *SectorMutation) ResetType() {
+	m._type = nil
 }
 
 // AddStockIDs adds the "stocks" edge to the Stock entity by ids.
@@ -592,24 +304,12 @@ func (m *SectorMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SectorMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 2)
 	if m.name != nil {
 		fields = append(fields, sector.FieldName)
 	}
-	if m.parent != nil {
-		fields = append(fields, sector.FieldParentID)
-	}
-	if m.level != nil {
-		fields = append(fields, sector.FieldLevel)
-	}
-	if m.sort_order != nil {
-		fields = append(fields, sector.FieldSortOrder)
-	}
-	if m.created_at != nil {
-		fields = append(fields, sector.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, sector.FieldUpdatedAt)
+	if m._type != nil {
+		fields = append(fields, sector.FieldType)
 	}
 	return fields
 }
@@ -621,16 +321,8 @@ func (m *SectorMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case sector.FieldName:
 		return m.Name()
-	case sector.FieldParentID:
-		return m.ParentID()
-	case sector.FieldLevel:
-		return m.Level()
-	case sector.FieldSortOrder:
-		return m.SortOrder()
-	case sector.FieldCreatedAt:
-		return m.CreatedAt()
-	case sector.FieldUpdatedAt:
-		return m.UpdatedAt()
+	case sector.FieldType:
+		return m.GetType()
 	}
 	return nil, false
 }
@@ -642,16 +334,8 @@ func (m *SectorMutation) OldField(ctx context.Context, name string) (ent.Value, 
 	switch name {
 	case sector.FieldName:
 		return m.OldName(ctx)
-	case sector.FieldParentID:
-		return m.OldParentID(ctx)
-	case sector.FieldLevel:
-		return m.OldLevel(ctx)
-	case sector.FieldSortOrder:
-		return m.OldSortOrder(ctx)
-	case sector.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case sector.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
+	case sector.FieldType:
+		return m.OldType(ctx)
 	}
 	return nil, fmt.Errorf("unknown Sector field %s", name)
 }
@@ -668,40 +352,12 @@ func (m *SectorMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetName(v)
 		return nil
-	case sector.FieldParentID:
-		v, ok := value.(int)
+	case sector.FieldType:
+		v, ok := value.(sector.Type)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetParentID(v)
-		return nil
-	case sector.FieldLevel:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetLevel(v)
-		return nil
-	case sector.FieldSortOrder:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSortOrder(v)
-		return nil
-	case sector.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case sector.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
+		m.SetType(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Sector field %s", name)
@@ -710,26 +366,13 @@ func (m *SectorMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *SectorMutation) AddedFields() []string {
-	var fields []string
-	if m.addlevel != nil {
-		fields = append(fields, sector.FieldLevel)
-	}
-	if m.addsort_order != nil {
-		fields = append(fields, sector.FieldSortOrder)
-	}
-	return fields
+	return nil
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *SectorMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	case sector.FieldLevel:
-		return m.AddedLevel()
-	case sector.FieldSortOrder:
-		return m.AddedSortOrder()
-	}
 	return nil, false
 }
 
@@ -738,20 +381,6 @@ func (m *SectorMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *SectorMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case sector.FieldLevel:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddLevel(v)
-		return nil
-	case sector.FieldSortOrder:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddSortOrder(v)
-		return nil
 	}
 	return fmt.Errorf("unknown Sector numeric field %s", name)
 }
@@ -759,11 +388,7 @@ func (m *SectorMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *SectorMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(sector.FieldParentID) {
-		fields = append(fields, sector.FieldParentID)
-	}
-	return fields
+	return nil
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -776,11 +401,6 @@ func (m *SectorMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *SectorMutation) ClearField(name string) error {
-	switch name {
-	case sector.FieldParentID:
-		m.ClearParentID()
-		return nil
-	}
 	return fmt.Errorf("unknown Sector nullable field %s", name)
 }
 
@@ -791,20 +411,8 @@ func (m *SectorMutation) ResetField(name string) error {
 	case sector.FieldName:
 		m.ResetName()
 		return nil
-	case sector.FieldParentID:
-		m.ResetParentID()
-		return nil
-	case sector.FieldLevel:
-		m.ResetLevel()
-		return nil
-	case sector.FieldSortOrder:
-		m.ResetSortOrder()
-		return nil
-	case sector.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case sector.FieldUpdatedAt:
-		m.ResetUpdatedAt()
+	case sector.FieldType:
+		m.ResetType()
 		return nil
 	}
 	return fmt.Errorf("unknown Sector field %s", name)
@@ -812,13 +420,7 @@ func (m *SectorMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *SectorMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
-	if m.parent != nil {
-		edges = append(edges, sector.EdgeParent)
-	}
-	if m.children != nil {
-		edges = append(edges, sector.EdgeChildren)
-	}
+	edges := make([]string, 0, 1)
 	if m.stocks != nil {
 		edges = append(edges, sector.EdgeStocks)
 	}
@@ -829,16 +431,6 @@ func (m *SectorMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *SectorMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case sector.EdgeParent:
-		if id := m.parent; id != nil {
-			return []ent.Value{*id}
-		}
-	case sector.EdgeChildren:
-		ids := make([]ent.Value, 0, len(m.children))
-		for id := range m.children {
-			ids = append(ids, id)
-		}
-		return ids
 	case sector.EdgeStocks:
 		ids := make([]ent.Value, 0, len(m.stocks))
 		for id := range m.stocks {
@@ -851,10 +443,7 @@ func (m *SectorMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *SectorMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
-	if m.removedchildren != nil {
-		edges = append(edges, sector.EdgeChildren)
-	}
+	edges := make([]string, 0, 1)
 	if m.removedstocks != nil {
 		edges = append(edges, sector.EdgeStocks)
 	}
@@ -865,12 +454,6 @@ func (m *SectorMutation) RemovedEdges() []string {
 // the given name in this mutation.
 func (m *SectorMutation) RemovedIDs(name string) []ent.Value {
 	switch name {
-	case sector.EdgeChildren:
-		ids := make([]ent.Value, 0, len(m.removedchildren))
-		for id := range m.removedchildren {
-			ids = append(ids, id)
-		}
-		return ids
 	case sector.EdgeStocks:
 		ids := make([]ent.Value, 0, len(m.removedstocks))
 		for id := range m.removedstocks {
@@ -883,13 +466,7 @@ func (m *SectorMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *SectorMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
-	if m.clearedparent {
-		edges = append(edges, sector.EdgeParent)
-	}
-	if m.clearedchildren {
-		edges = append(edges, sector.EdgeChildren)
-	}
+	edges := make([]string, 0, 1)
 	if m.clearedstocks {
 		edges = append(edges, sector.EdgeStocks)
 	}
@@ -900,10 +477,6 @@ func (m *SectorMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *SectorMutation) EdgeCleared(name string) bool {
 	switch name {
-	case sector.EdgeParent:
-		return m.clearedparent
-	case sector.EdgeChildren:
-		return m.clearedchildren
 	case sector.EdgeStocks:
 		return m.clearedstocks
 	}
@@ -914,9 +487,6 @@ func (m *SectorMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *SectorMutation) ClearEdge(name string) error {
 	switch name {
-	case sector.EdgeParent:
-		m.ClearParent()
-		return nil
 	}
 	return fmt.Errorf("unknown Sector unique edge %s", name)
 }
@@ -925,12 +495,6 @@ func (m *SectorMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *SectorMutation) ResetEdge(name string) error {
 	switch name {
-	case sector.EdgeParent:
-		m.ResetParent()
-		return nil
-	case sector.EdgeChildren:
-		m.ResetChildren()
-		return nil
 	case sector.EdgeStocks:
 		m.ResetStocks()
 		return nil

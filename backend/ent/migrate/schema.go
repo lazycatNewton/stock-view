@@ -12,25 +12,13 @@ var (
 	SectorsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "name", Type: field.TypeString, Size: 64},
-		{Name: "level", Type: field.TypeInt},
-		{Name: "sort_order", Type: field.TypeInt, Default: 0},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "parent_id", Type: field.TypeInt, Nullable: true},
+		{Name: "type", Type: field.TypeEnum, Enums: []string{"industry", "notion"}, Default: "industry"},
 	}
 	// SectorsTable holds the schema information for the "sectors" table.
 	SectorsTable = &schema.Table{
 		Name:       "sectors",
 		Columns:    SectorsColumns,
 		PrimaryKey: []*schema.Column{SectorsColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "sectors_sectors_children",
-				Columns:    []*schema.Column{SectorsColumns[6]},
-				RefColumns: []*schema.Column{SectorsColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "sector_name",
@@ -97,7 +85,6 @@ var (
 )
 
 func init() {
-	SectorsTable.ForeignKeys[0].RefTable = SectorsTable
 	StockSectorsTable.ForeignKeys[0].RefTable = StocksTable
 	StockSectorsTable.ForeignKeys[1].RefTable = SectorsTable
 }

@@ -9,7 +9,6 @@ import (
 	"stock-view/backend/ent/predicate"
 	"stock-view/backend/ent/sector"
 	"stock-view/backend/ent/stock"
-	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -43,92 +42,18 @@ func (_u *SectorUpdate) SetNillableName(v *string) *SectorUpdate {
 	return _u
 }
 
-// SetParentID sets the "parent_id" field.
-func (_u *SectorUpdate) SetParentID(v int) *SectorUpdate {
-	_u.mutation.SetParentID(v)
+// SetType sets the "type" field.
+func (_u *SectorUpdate) SetType(v sector.Type) *SectorUpdate {
+	_u.mutation.SetType(v)
 	return _u
 }
 
-// SetNillableParentID sets the "parent_id" field if the given value is not nil.
-func (_u *SectorUpdate) SetNillableParentID(v *int) *SectorUpdate {
+// SetNillableType sets the "type" field if the given value is not nil.
+func (_u *SectorUpdate) SetNillableType(v *sector.Type) *SectorUpdate {
 	if v != nil {
-		_u.SetParentID(*v)
+		_u.SetType(*v)
 	}
 	return _u
-}
-
-// ClearParentID clears the value of the "parent_id" field.
-func (_u *SectorUpdate) ClearParentID() *SectorUpdate {
-	_u.mutation.ClearParentID()
-	return _u
-}
-
-// SetLevel sets the "level" field.
-func (_u *SectorUpdate) SetLevel(v int) *SectorUpdate {
-	_u.mutation.ResetLevel()
-	_u.mutation.SetLevel(v)
-	return _u
-}
-
-// SetNillableLevel sets the "level" field if the given value is not nil.
-func (_u *SectorUpdate) SetNillableLevel(v *int) *SectorUpdate {
-	if v != nil {
-		_u.SetLevel(*v)
-	}
-	return _u
-}
-
-// AddLevel adds value to the "level" field.
-func (_u *SectorUpdate) AddLevel(v int) *SectorUpdate {
-	_u.mutation.AddLevel(v)
-	return _u
-}
-
-// SetSortOrder sets the "sort_order" field.
-func (_u *SectorUpdate) SetSortOrder(v int) *SectorUpdate {
-	_u.mutation.ResetSortOrder()
-	_u.mutation.SetSortOrder(v)
-	return _u
-}
-
-// SetNillableSortOrder sets the "sort_order" field if the given value is not nil.
-func (_u *SectorUpdate) SetNillableSortOrder(v *int) *SectorUpdate {
-	if v != nil {
-		_u.SetSortOrder(*v)
-	}
-	return _u
-}
-
-// AddSortOrder adds value to the "sort_order" field.
-func (_u *SectorUpdate) AddSortOrder(v int) *SectorUpdate {
-	_u.mutation.AddSortOrder(v)
-	return _u
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (_u *SectorUpdate) SetUpdatedAt(v time.Time) *SectorUpdate {
-	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
-// SetParent sets the "parent" edge to the Sector entity.
-func (_u *SectorUpdate) SetParent(v *Sector) *SectorUpdate {
-	return _u.SetParentID(v.ID)
-}
-
-// AddChildIDs adds the "children" edge to the Sector entity by IDs.
-func (_u *SectorUpdate) AddChildIDs(ids ...int) *SectorUpdate {
-	_u.mutation.AddChildIDs(ids...)
-	return _u
-}
-
-// AddChildren adds the "children" edges to the Sector entity.
-func (_u *SectorUpdate) AddChildren(v ...*Sector) *SectorUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddChildIDs(ids...)
 }
 
 // AddStockIDs adds the "stocks" edge to the Stock entity by IDs.
@@ -149,33 +74,6 @@ func (_u *SectorUpdate) AddStocks(v ...*Stock) *SectorUpdate {
 // Mutation returns the SectorMutation object of the builder.
 func (_u *SectorUpdate) Mutation() *SectorMutation {
 	return _u.mutation
-}
-
-// ClearParent clears the "parent" edge to the Sector entity.
-func (_u *SectorUpdate) ClearParent() *SectorUpdate {
-	_u.mutation.ClearParent()
-	return _u
-}
-
-// ClearChildren clears all "children" edges to the Sector entity.
-func (_u *SectorUpdate) ClearChildren() *SectorUpdate {
-	_u.mutation.ClearChildren()
-	return _u
-}
-
-// RemoveChildIDs removes the "children" edge to Sector entities by IDs.
-func (_u *SectorUpdate) RemoveChildIDs(ids ...int) *SectorUpdate {
-	_u.mutation.RemoveChildIDs(ids...)
-	return _u
-}
-
-// RemoveChildren removes "children" edges to Sector entities.
-func (_u *SectorUpdate) RemoveChildren(v ...*Sector) *SectorUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveChildIDs(ids...)
 }
 
 // ClearStocks clears all "stocks" edges to the Stock entity.
@@ -201,7 +99,6 @@ func (_u *SectorUpdate) RemoveStocks(v ...*Stock) *SectorUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *SectorUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -227,14 +124,6 @@ func (_u *SectorUpdate) ExecX(ctx context.Context) {
 	}
 }
 
-// defaults sets the default values of the builder before save.
-func (_u *SectorUpdate) defaults() {
-	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		v := sector.UpdateDefaultUpdatedAt()
-		_u.mutation.SetUpdatedAt(v)
-	}
-}
-
 // check runs all checks and user-defined validators on the builder.
 func (_u *SectorUpdate) check() error {
 	if v, ok := _u.mutation.Name(); ok {
@@ -242,9 +131,9 @@ func (_u *SectorUpdate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Sector.name": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Level(); ok {
-		if err := sector.LevelValidator(v); err != nil {
-			return &ValidationError{Name: "level", err: fmt.Errorf(`ent: validator failed for field "Sector.level": %w`, err)}
+	if v, ok := _u.mutation.GetType(); ok {
+		if err := sector.TypeValidator(v); err != nil {
+			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Sector.type": %w`, err)}
 		}
 	}
 	return nil
@@ -265,94 +154,8 @@ func (_u *SectorUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(sector.FieldName, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Level(); ok {
-		_spec.SetField(sector.FieldLevel, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedLevel(); ok {
-		_spec.AddField(sector.FieldLevel, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.SortOrder(); ok {
-		_spec.SetField(sector.FieldSortOrder, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedSortOrder(); ok {
-		_spec.AddField(sector.FieldSortOrder, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(sector.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if _u.mutation.ParentCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   sector.ParentTable,
-			Columns: []string{sector.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ParentIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   sector.ParentTable,
-			Columns: []string{sector.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ChildrenCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   sector.ChildrenTable,
-			Columns: []string{sector.ChildrenColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedChildrenIDs(); len(nodes) > 0 && !_u.mutation.ChildrenCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   sector.ChildrenTable,
-			Columns: []string{sector.ChildrenColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ChildrenIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   sector.ChildrenTable,
-			Columns: []string{sector.ChildrenColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	if value, ok := _u.mutation.GetType(); ok {
+		_spec.SetField(sector.FieldType, field.TypeEnum, value)
 	}
 	if _u.mutation.StocksCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -433,92 +236,18 @@ func (_u *SectorUpdateOne) SetNillableName(v *string) *SectorUpdateOne {
 	return _u
 }
 
-// SetParentID sets the "parent_id" field.
-func (_u *SectorUpdateOne) SetParentID(v int) *SectorUpdateOne {
-	_u.mutation.SetParentID(v)
+// SetType sets the "type" field.
+func (_u *SectorUpdateOne) SetType(v sector.Type) *SectorUpdateOne {
+	_u.mutation.SetType(v)
 	return _u
 }
 
-// SetNillableParentID sets the "parent_id" field if the given value is not nil.
-func (_u *SectorUpdateOne) SetNillableParentID(v *int) *SectorUpdateOne {
+// SetNillableType sets the "type" field if the given value is not nil.
+func (_u *SectorUpdateOne) SetNillableType(v *sector.Type) *SectorUpdateOne {
 	if v != nil {
-		_u.SetParentID(*v)
+		_u.SetType(*v)
 	}
 	return _u
-}
-
-// ClearParentID clears the value of the "parent_id" field.
-func (_u *SectorUpdateOne) ClearParentID() *SectorUpdateOne {
-	_u.mutation.ClearParentID()
-	return _u
-}
-
-// SetLevel sets the "level" field.
-func (_u *SectorUpdateOne) SetLevel(v int) *SectorUpdateOne {
-	_u.mutation.ResetLevel()
-	_u.mutation.SetLevel(v)
-	return _u
-}
-
-// SetNillableLevel sets the "level" field if the given value is not nil.
-func (_u *SectorUpdateOne) SetNillableLevel(v *int) *SectorUpdateOne {
-	if v != nil {
-		_u.SetLevel(*v)
-	}
-	return _u
-}
-
-// AddLevel adds value to the "level" field.
-func (_u *SectorUpdateOne) AddLevel(v int) *SectorUpdateOne {
-	_u.mutation.AddLevel(v)
-	return _u
-}
-
-// SetSortOrder sets the "sort_order" field.
-func (_u *SectorUpdateOne) SetSortOrder(v int) *SectorUpdateOne {
-	_u.mutation.ResetSortOrder()
-	_u.mutation.SetSortOrder(v)
-	return _u
-}
-
-// SetNillableSortOrder sets the "sort_order" field if the given value is not nil.
-func (_u *SectorUpdateOne) SetNillableSortOrder(v *int) *SectorUpdateOne {
-	if v != nil {
-		_u.SetSortOrder(*v)
-	}
-	return _u
-}
-
-// AddSortOrder adds value to the "sort_order" field.
-func (_u *SectorUpdateOne) AddSortOrder(v int) *SectorUpdateOne {
-	_u.mutation.AddSortOrder(v)
-	return _u
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (_u *SectorUpdateOne) SetUpdatedAt(v time.Time) *SectorUpdateOne {
-	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
-// SetParent sets the "parent" edge to the Sector entity.
-func (_u *SectorUpdateOne) SetParent(v *Sector) *SectorUpdateOne {
-	return _u.SetParentID(v.ID)
-}
-
-// AddChildIDs adds the "children" edge to the Sector entity by IDs.
-func (_u *SectorUpdateOne) AddChildIDs(ids ...int) *SectorUpdateOne {
-	_u.mutation.AddChildIDs(ids...)
-	return _u
-}
-
-// AddChildren adds the "children" edges to the Sector entity.
-func (_u *SectorUpdateOne) AddChildren(v ...*Sector) *SectorUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddChildIDs(ids...)
 }
 
 // AddStockIDs adds the "stocks" edge to the Stock entity by IDs.
@@ -539,33 +268,6 @@ func (_u *SectorUpdateOne) AddStocks(v ...*Stock) *SectorUpdateOne {
 // Mutation returns the SectorMutation object of the builder.
 func (_u *SectorUpdateOne) Mutation() *SectorMutation {
 	return _u.mutation
-}
-
-// ClearParent clears the "parent" edge to the Sector entity.
-func (_u *SectorUpdateOne) ClearParent() *SectorUpdateOne {
-	_u.mutation.ClearParent()
-	return _u
-}
-
-// ClearChildren clears all "children" edges to the Sector entity.
-func (_u *SectorUpdateOne) ClearChildren() *SectorUpdateOne {
-	_u.mutation.ClearChildren()
-	return _u
-}
-
-// RemoveChildIDs removes the "children" edge to Sector entities by IDs.
-func (_u *SectorUpdateOne) RemoveChildIDs(ids ...int) *SectorUpdateOne {
-	_u.mutation.RemoveChildIDs(ids...)
-	return _u
-}
-
-// RemoveChildren removes "children" edges to Sector entities.
-func (_u *SectorUpdateOne) RemoveChildren(v ...*Sector) *SectorUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveChildIDs(ids...)
 }
 
 // ClearStocks clears all "stocks" edges to the Stock entity.
@@ -604,7 +306,6 @@ func (_u *SectorUpdateOne) Select(field string, fields ...string) *SectorUpdateO
 
 // Save executes the query and returns the updated Sector entity.
 func (_u *SectorUpdateOne) Save(ctx context.Context) (*Sector, error) {
-	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -630,14 +331,6 @@ func (_u *SectorUpdateOne) ExecX(ctx context.Context) {
 	}
 }
 
-// defaults sets the default values of the builder before save.
-func (_u *SectorUpdateOne) defaults() {
-	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		v := sector.UpdateDefaultUpdatedAt()
-		_u.mutation.SetUpdatedAt(v)
-	}
-}
-
 // check runs all checks and user-defined validators on the builder.
 func (_u *SectorUpdateOne) check() error {
 	if v, ok := _u.mutation.Name(); ok {
@@ -645,9 +338,9 @@ func (_u *SectorUpdateOne) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Sector.name": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Level(); ok {
-		if err := sector.LevelValidator(v); err != nil {
-			return &ValidationError{Name: "level", err: fmt.Errorf(`ent: validator failed for field "Sector.level": %w`, err)}
+	if v, ok := _u.mutation.GetType(); ok {
+		if err := sector.TypeValidator(v); err != nil {
+			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Sector.type": %w`, err)}
 		}
 	}
 	return nil
@@ -685,94 +378,8 @@ func (_u *SectorUpdateOne) sqlSave(ctx context.Context) (_node *Sector, err erro
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(sector.FieldName, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Level(); ok {
-		_spec.SetField(sector.FieldLevel, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedLevel(); ok {
-		_spec.AddField(sector.FieldLevel, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.SortOrder(); ok {
-		_spec.SetField(sector.FieldSortOrder, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedSortOrder(); ok {
-		_spec.AddField(sector.FieldSortOrder, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(sector.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if _u.mutation.ParentCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   sector.ParentTable,
-			Columns: []string{sector.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ParentIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   sector.ParentTable,
-			Columns: []string{sector.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ChildrenCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   sector.ChildrenTable,
-			Columns: []string{sector.ChildrenColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedChildrenIDs(); len(nodes) > 0 && !_u.mutation.ChildrenCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   sector.ChildrenTable,
-			Columns: []string{sector.ChildrenColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ChildrenIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   sector.ChildrenTable,
-			Columns: []string{sector.ChildrenColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	if value, ok := _u.mutation.GetType(); ok {
+		_spec.SetField(sector.FieldType, field.TypeEnum, value)
 	}
 	if _u.mutation.StocksCleared() {
 		edge := &sqlgraph.EdgeSpec{
