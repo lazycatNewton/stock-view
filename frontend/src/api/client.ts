@@ -87,8 +87,8 @@ export function deleteStock(id: number): Promise<StockRow> {
   return request<StockRow>(`/stocks/${id}`, { method: 'DELETE' });
 }
 
-export function listSectors(flat = false): Promise<SectorNode[]> {
-  return request<SectorNode[]>(`/sectors${flat ? '?flat=true' : ''}`);
+export function listSectors(): Promise<SectorNode[]> {
+  return request<SectorNode[]>('/sectors');
 }
 
 export function createSector(payload: SectorPayload): Promise<SectorNode> {

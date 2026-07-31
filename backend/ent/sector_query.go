@@ -20,13 +20,11 @@ import (
 // SectorQuery is the builder for querying Sector entities.
 type SectorQuery struct {
 	config
-	ctx          *QueryContext
-	order        []sector.OrderOption
-	inters       []Interceptor
-	predicates   []predicate.Sector
-	withParent   *SectorQuery
-	withChildren *SectorQuery
-	withStocks   *StockQuery
+	ctx        *QueryContext
+	order      []sector.OrderOption
+	inters     []Interceptor
+	predicates []predicate.Sector
+	withStocks *StockQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -61,50 +59,6 @@ func (_q *SectorQuery) Unique(unique bool) *SectorQuery {
 func (_q *SectorQuery) Order(o ...sector.OrderOption) *SectorQuery {
 	_q.order = append(_q.order, o...)
 	return _q
-}
-
-// QueryParent chains the current query on the "parent" edge.
-func (_q *SectorQuery) QueryParent() *SectorQuery {
-	query := (&SectorClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(sector.Table, sector.FieldID, selector),
-			sqlgraph.To(sector.Table, sector.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, sector.ParentTable, sector.ParentColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryChildren chains the current query on the "children" edge.
-func (_q *SectorQuery) QueryChildren() *SectorQuery {
-	query := (&SectorClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(sector.Table, sector.FieldID, selector),
-			sqlgraph.To(sector.Table, sector.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, sector.ChildrenTable, sector.ChildrenColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
 }
 
 // QueryStocks chains the current query on the "stocks" edge.
@@ -316,40 +270,16 @@ func (_q *SectorQuery) Clone() *SectorQuery {
 		return nil
 	}
 	return &SectorQuery{
-		config:       _q.config,
-		ctx:          _q.ctx.Clone(),
-		order:        append([]sector.OrderOption{}, _q.order...),
-		inters:       append([]Interceptor{}, _q.inters...),
-		predicates:   append([]predicate.Sector{}, _q.predicates...),
-		withParent:   _q.withParent.Clone(),
-		withChildren: _q.withChildren.Clone(),
-		withStocks:   _q.withStocks.Clone(),
+		config:     _q.config,
+		ctx:        _q.ctx.Clone(),
+		order:      append([]sector.OrderOption{}, _q.order...),
+		inters:     append([]Interceptor{}, _q.inters...),
+		predicates: append([]predicate.Sector{}, _q.predicates...),
+		withStocks: _q.withStocks.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
-}
-
-// WithParent tells the query-builder to eager-load the nodes that are connected to
-// the "parent" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *SectorQuery) WithParent(opts ...func(*SectorQuery)) *SectorQuery {
-	query := (&SectorClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withParent = query
-	return _q
-}
-
-// WithChildren tells the query-builder to eager-load the nodes that are connected to
-// the "children" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *SectorQuery) WithChildren(opts ...func(*SectorQuery)) *SectorQuery {
-	query := (&SectorClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withChildren = query
-	return _q
 }
 
 // WithStocks tells the query-builder to eager-load the nodes that are connected to
@@ -441,9 +371,7 @@ func (_q *SectorQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Secto
 	var (
 		nodes       = []*Sector{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
-			_q.withParent != nil,
-			_q.withChildren != nil,
+		loadedTypes = [1]bool{
 			_q.withStocks != nil,
 		}
 	)
@@ -465,19 +393,6 @@ func (_q *SectorQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Secto
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withParent; query != nil {
-		if err := _q.loadParent(ctx, query, nodes, nil,
-			func(n *Sector, e *Sector) { n.Edges.Parent = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withChildren; query != nil {
-		if err := _q.loadChildren(ctx, query, nodes,
-			func(n *Sector) { n.Edges.Children = []*Sector{} },
-			func(n *Sector, e *Sector) { n.Edges.Children = append(n.Edges.Children, e) }); err != nil {
-			return nil, err
-		}
-	}
 	if query := _q.withStocks; query != nil {
 		if err := _q.loadStocks(ctx, query, nodes,
 			func(n *Sector) { n.Edges.Stocks = []*Stock{} },
@@ -488,71 +403,6 @@ func (_q *SectorQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Secto
 	return nodes, nil
 }
 
-func (_q *SectorQuery) loadParent(ctx context.Context, query *SectorQuery, nodes []*Sector, init func(*Sector), assign func(*Sector, *Sector)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Sector)
-	for i := range nodes {
-		if nodes[i].ParentID == nil {
-			continue
-		}
-		fk := *nodes[i].ParentID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(sector.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "parent_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
-func (_q *SectorQuery) loadChildren(ctx context.Context, query *SectorQuery, nodes []*Sector, init func(*Sector), assign func(*Sector, *Sector)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Sector)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(sector.FieldParentID)
-	}
-	query.Where(predicate.Sector(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(sector.ChildrenColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ParentID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "parent_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "parent_id" returned %v for node %v`, *fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
 func (_q *SectorQuery) loadStocks(ctx context.Context, query *StockQuery, nodes []*Sector, init func(*Sector), assign func(*Sector, *Stock)) error {
 	edgeIDs := make([]driver.Value, len(nodes))
 	byID := make(map[int]*Sector)
@@ -639,9 +489,6 @@ func (_q *SectorQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != sector.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
-		}
-		if _q.withParent != nil {
-			_spec.Node.AddColumnOnce(sector.FieldParentID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

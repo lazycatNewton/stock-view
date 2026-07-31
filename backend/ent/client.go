@@ -316,38 +316,6 @@ func (c *SectorClient) GetX(ctx context.Context, id int) *Sector {
 	return obj
 }
 
-// QueryParent queries the parent edge of a Sector.
-func (c *SectorClient) QueryParent(_m *Sector) *SectorQuery {
-	query := (&SectorClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(sector.Table, sector.FieldID, id),
-			sqlgraph.To(sector.Table, sector.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, sector.ParentTable, sector.ParentColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryChildren queries the children edge of a Sector.
-func (c *SectorClient) QueryChildren(_m *Sector) *SectorQuery {
-	query := (&SectorClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(sector.Table, sector.FieldID, id),
-			sqlgraph.To(sector.Table, sector.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, sector.ChildrenTable, sector.ChildrenColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryStocks queries the stocks edge of a Sector.
 func (c *SectorClient) QueryStocks(_m *Sector) *StockQuery {
 	query := (&StockClient{config: c.config}).Query()

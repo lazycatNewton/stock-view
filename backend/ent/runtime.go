@@ -33,24 +33,6 @@ func init() {
 			return nil
 		}
 	}()
-	// sectorDescLevel is the schema descriptor for level field.
-	sectorDescLevel := sectorFields[2].Descriptor()
-	// sector.LevelValidator is a validator for the "level" field. It is called by the builders before save.
-	sector.LevelValidator = sectorDescLevel.Validators[0].(func(int) error)
-	// sectorDescSortOrder is the schema descriptor for sort_order field.
-	sectorDescSortOrder := sectorFields[3].Descriptor()
-	// sector.DefaultSortOrder holds the default value on creation for the sort_order field.
-	sector.DefaultSortOrder = sectorDescSortOrder.Default.(int)
-	// sectorDescCreatedAt is the schema descriptor for created_at field.
-	sectorDescCreatedAt := sectorFields[4].Descriptor()
-	// sector.DefaultCreatedAt holds the default value on creation for the created_at field.
-	sector.DefaultCreatedAt = sectorDescCreatedAt.Default.(func() time.Time)
-	// sectorDescUpdatedAt is the schema descriptor for updated_at field.
-	sectorDescUpdatedAt := sectorFields[5].Descriptor()
-	// sector.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	sector.DefaultUpdatedAt = sectorDescUpdatedAt.Default.(func() time.Time)
-	// sector.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	sector.UpdateDefaultUpdatedAt = sectorDescUpdatedAt.UpdateDefault.(func() time.Time)
 	stockFields := schema.Stock{}.Fields()
 	_ = stockFields
 	// stockDescCode is the schema descriptor for code field.

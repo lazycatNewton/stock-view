@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"stock-view/backend/ent/sector"
 	"stock-view/backend/ent/stock"
-	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -27,86 +26,18 @@ func (_c *SectorCreate) SetName(v string) *SectorCreate {
 	return _c
 }
 
-// SetParentID sets the "parent_id" field.
-func (_c *SectorCreate) SetParentID(v int) *SectorCreate {
-	_c.mutation.SetParentID(v)
+// SetType sets the "type" field.
+func (_c *SectorCreate) SetType(v sector.Type) *SectorCreate {
+	_c.mutation.SetType(v)
 	return _c
 }
 
-// SetNillableParentID sets the "parent_id" field if the given value is not nil.
-func (_c *SectorCreate) SetNillableParentID(v *int) *SectorCreate {
+// SetNillableType sets the "type" field if the given value is not nil.
+func (_c *SectorCreate) SetNillableType(v *sector.Type) *SectorCreate {
 	if v != nil {
-		_c.SetParentID(*v)
+		_c.SetType(*v)
 	}
 	return _c
-}
-
-// SetLevel sets the "level" field.
-func (_c *SectorCreate) SetLevel(v int) *SectorCreate {
-	_c.mutation.SetLevel(v)
-	return _c
-}
-
-// SetSortOrder sets the "sort_order" field.
-func (_c *SectorCreate) SetSortOrder(v int) *SectorCreate {
-	_c.mutation.SetSortOrder(v)
-	return _c
-}
-
-// SetNillableSortOrder sets the "sort_order" field if the given value is not nil.
-func (_c *SectorCreate) SetNillableSortOrder(v *int) *SectorCreate {
-	if v != nil {
-		_c.SetSortOrder(*v)
-	}
-	return _c
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_c *SectorCreate) SetCreatedAt(v time.Time) *SectorCreate {
-	_c.mutation.SetCreatedAt(v)
-	return _c
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_c *SectorCreate) SetNillableCreatedAt(v *time.Time) *SectorCreate {
-	if v != nil {
-		_c.SetCreatedAt(*v)
-	}
-	return _c
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (_c *SectorCreate) SetUpdatedAt(v time.Time) *SectorCreate {
-	_c.mutation.SetUpdatedAt(v)
-	return _c
-}
-
-// SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
-func (_c *SectorCreate) SetNillableUpdatedAt(v *time.Time) *SectorCreate {
-	if v != nil {
-		_c.SetUpdatedAt(*v)
-	}
-	return _c
-}
-
-// SetParent sets the "parent" edge to the Sector entity.
-func (_c *SectorCreate) SetParent(v *Sector) *SectorCreate {
-	return _c.SetParentID(v.ID)
-}
-
-// AddChildIDs adds the "children" edge to the Sector entity by IDs.
-func (_c *SectorCreate) AddChildIDs(ids ...int) *SectorCreate {
-	_c.mutation.AddChildIDs(ids...)
-	return _c
-}
-
-// AddChildren adds the "children" edges to the Sector entity.
-func (_c *SectorCreate) AddChildren(v ...*Sector) *SectorCreate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddChildIDs(ids...)
 }
 
 // AddStockIDs adds the "stocks" edge to the Stock entity by IDs.
@@ -159,17 +90,9 @@ func (_c *SectorCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *SectorCreate) defaults() {
-	if _, ok := _c.mutation.SortOrder(); !ok {
-		v := sector.DefaultSortOrder
-		_c.mutation.SetSortOrder(v)
-	}
-	if _, ok := _c.mutation.CreatedAt(); !ok {
-		v := sector.DefaultCreatedAt()
-		_c.mutation.SetCreatedAt(v)
-	}
-	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		v := sector.DefaultUpdatedAt()
-		_c.mutation.SetUpdatedAt(v)
+	if _, ok := _c.mutation.GetType(); !ok {
+		v := sector.DefaultType
+		_c.mutation.SetType(v)
 	}
 }
 
@@ -183,22 +106,13 @@ func (_c *SectorCreate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Sector.name": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Level(); !ok {
-		return &ValidationError{Name: "level", err: errors.New(`ent: missing required field "Sector.level"`)}
+	if _, ok := _c.mutation.GetType(); !ok {
+		return &ValidationError{Name: "type", err: errors.New(`ent: missing required field "Sector.type"`)}
 	}
-	if v, ok := _c.mutation.Level(); ok {
-		if err := sector.LevelValidator(v); err != nil {
-			return &ValidationError{Name: "level", err: fmt.Errorf(`ent: validator failed for field "Sector.level": %w`, err)}
+	if v, ok := _c.mutation.GetType(); ok {
+		if err := sector.TypeValidator(v); err != nil {
+			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Sector.type": %w`, err)}
 		}
-	}
-	if _, ok := _c.mutation.SortOrder(); !ok {
-		return &ValidationError{Name: "sort_order", err: errors.New(`ent: missing required field "Sector.sort_order"`)}
-	}
-	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Sector.created_at"`)}
-	}
-	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Sector.updated_at"`)}
 	}
 	return nil
 }
@@ -230,54 +144,9 @@ func (_c *SectorCreate) createSpec() (*Sector, *sqlgraph.CreateSpec) {
 		_spec.SetField(sector.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
-	if value, ok := _c.mutation.Level(); ok {
-		_spec.SetField(sector.FieldLevel, field.TypeInt, value)
-		_node.Level = value
-	}
-	if value, ok := _c.mutation.SortOrder(); ok {
-		_spec.SetField(sector.FieldSortOrder, field.TypeInt, value)
-		_node.SortOrder = value
-	}
-	if value, ok := _c.mutation.CreatedAt(); ok {
-		_spec.SetField(sector.FieldCreatedAt, field.TypeTime, value)
-		_node.CreatedAt = value
-	}
-	if value, ok := _c.mutation.UpdatedAt(); ok {
-		_spec.SetField(sector.FieldUpdatedAt, field.TypeTime, value)
-		_node.UpdatedAt = value
-	}
-	if nodes := _c.mutation.ParentIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   sector.ParentTable,
-			Columns: []string{sector.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.ParentID = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ChildrenIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   sector.ChildrenTable,
-			Columns: []string{sector.ChildrenColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(sector.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
+	if value, ok := _c.mutation.GetType(); ok {
+		_spec.SetField(sector.FieldType, field.TypeEnum, value)
+		_node.Type = value
 	}
 	if nodes := _c.mutation.StocksIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

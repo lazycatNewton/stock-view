@@ -115,7 +115,7 @@ npm run dev
 
 股票接口：
 
-1. `GET /api/v1/stocks`：分页查询股票列表，按 `id ASC` 排序，可按 `q`、`market`、`status`、`hidden`、`sector_id` 过滤；`q` 对股票代码和名称做前缀匹配，一级 `sector_id` 会包含其子板块；分页参数为 `page` 和 `page_size`，其中 `page_size` 只允许 `20`、`50`、`100`；
+1. `GET /api/v1/stocks`：分页查询股票列表，按 `id ASC` 排序，可按 `q`、`market`、`status`、`hidden`、`sector_id` 过滤；`q` 对股票代码和名称做前缀匹配，`sector_id` 精确匹配板块；分页参数为 `page` 和 `page_size`，其中 `page_size` 只允许 `20`、`50`、`100`；
 2. `POST /api/v1/stocks`：创建股票，可同时传入 `sector_ids` 建立板块关系；
 3. `GET /api/v1/stocks/:id`：查询单只股票；
 4. `PATCH /api/v1/stocks/:id`：更新股票基础信息或替换所属板块；
@@ -123,11 +123,10 @@ npm run dev
 
 板块接口：
 
-1. `GET /api/v1/sectors`：查询板块树；
-2. `GET /api/v1/sectors?flat=true`：查询扁平板块列表；
-3. `POST /api/v1/sectors`：创建板块；
-4. `GET /api/v1/sectors/:id`：查询单个板块；
-5. `PATCH /api/v1/sectors/:id`：更新板块名称、父级或排序；
-6. `DELETE /api/v1/sectors/:id`：删除该板块及子板块，并移除相关股票-板块关系。
+1. `GET /api/v1/sectors`：查询扁平板块列表，按行业、概念和 ID 正序返回；
+2. `POST /api/v1/sectors`：创建板块，必须提供 `type`，值为 `industry` 或 `notion`；
+3. `GET /api/v1/sectors/:id`：查询单个板块；
+4. `PATCH /api/v1/sectors/:id`：更新板块名称或分类；
+5. `DELETE /api/v1/sectors/:id`：删除该板块，并移除相关股票-板块关系。
 
 股票-板块关系不作为独立资源暴露。创建或更新股票时传入 `sector_ids`，即可维护股票所属板块。
