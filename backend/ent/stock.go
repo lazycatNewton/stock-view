@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"stock-view/backend/ent/stock"
 	"strings"
-	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -23,14 +22,6 @@ type Stock struct {
 	Name string `json:"name,omitempty"`
 	// A-share market: Shanghai, Shenzhen, or Beijing
 	Market stock.Market `json:"market,omitempty"`
-	// Business availability; inactive stocks are retained
-	Status stock.Status `json:"status,omitempty"`
-	// Whether the stock is hidden from default views
-	Hidden bool `json:"hidden,omitempty"`
-	// CreatedAt holds the value of the "created_at" field.
-	CreatedAt time.Time `json:"created_at,omitempty"`
-	// UpdatedAt holds the value of the "updated_at" field.
-	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the StockQuery when eager-loading is set.
 	Edges        StockEdges `json:"edges"`
@@ -60,14 +51,10 @@ func (*Stock) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case stock.FieldHidden:
-			values[i] = new(sql.NullBool)
 		case stock.FieldID:
 			values[i] = new(sql.NullInt64)
-		case stock.FieldCode, stock.FieldName, stock.FieldMarket, stock.FieldStatus:
+		case stock.FieldCode, stock.FieldName, stock.FieldMarket:
 			values[i] = new(sql.NullString)
-		case stock.FieldCreatedAt, stock.FieldUpdatedAt:
-			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -106,30 +93,6 @@ func (_m *Stock) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field market", values[i])
 			} else if value.Valid {
 				_m.Market = stock.Market(value.String)
-			}
-		case stock.FieldStatus:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field status", values[i])
-			} else if value.Valid {
-				_m.Status = stock.Status(value.String)
-			}
-		case stock.FieldHidden:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field hidden", values[i])
-			} else if value.Valid {
-				_m.Hidden = value.Bool
-			}
-		case stock.FieldCreatedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field created_at", values[i])
-			} else if value.Valid {
-				_m.CreatedAt = value.Time
-			}
-		case stock.FieldUpdatedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
-			} else if value.Valid {
-				_m.UpdatedAt = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -180,18 +143,6 @@ func (_m *Stock) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("market=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Market))
-	builder.WriteString(", ")
-	builder.WriteString("status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Status))
-	builder.WriteString(", ")
-	builder.WriteString("hidden=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Hidden))
-	builder.WriteString(", ")
-	builder.WriteString("created_at=")
-	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
-	builder.WriteString(", ")
-	builder.WriteString("updated_at=")
-	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteByte(')')
 	return builder.String()
 }

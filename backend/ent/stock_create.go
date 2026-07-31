@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"stock-view/backend/ent/sector"
 	"stock-view/backend/ent/stock"
-	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -39,62 +38,6 @@ func (_c *StockCreate) SetMarket(v stock.Market) *StockCreate {
 	return _c
 }
 
-// SetStatus sets the "status" field.
-func (_c *StockCreate) SetStatus(v stock.Status) *StockCreate {
-	_c.mutation.SetStatus(v)
-	return _c
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *StockCreate) SetNillableStatus(v *stock.Status) *StockCreate {
-	if v != nil {
-		_c.SetStatus(*v)
-	}
-	return _c
-}
-
-// SetHidden sets the "hidden" field.
-func (_c *StockCreate) SetHidden(v bool) *StockCreate {
-	_c.mutation.SetHidden(v)
-	return _c
-}
-
-// SetNillableHidden sets the "hidden" field if the given value is not nil.
-func (_c *StockCreate) SetNillableHidden(v *bool) *StockCreate {
-	if v != nil {
-		_c.SetHidden(*v)
-	}
-	return _c
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_c *StockCreate) SetCreatedAt(v time.Time) *StockCreate {
-	_c.mutation.SetCreatedAt(v)
-	return _c
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_c *StockCreate) SetNillableCreatedAt(v *time.Time) *StockCreate {
-	if v != nil {
-		_c.SetCreatedAt(*v)
-	}
-	return _c
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (_c *StockCreate) SetUpdatedAt(v time.Time) *StockCreate {
-	_c.mutation.SetUpdatedAt(v)
-	return _c
-}
-
-// SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
-func (_c *StockCreate) SetNillableUpdatedAt(v *time.Time) *StockCreate {
-	if v != nil {
-		_c.SetUpdatedAt(*v)
-	}
-	return _c
-}
-
 // AddSectorIDs adds the "sectors" edge to the Sector entity by IDs.
 func (_c *StockCreate) AddSectorIDs(ids ...int) *StockCreate {
 	_c.mutation.AddSectorIDs(ids...)
@@ -117,7 +60,6 @@ func (_c *StockCreate) Mutation() *StockMutation {
 
 // Save creates the Stock in the database.
 func (_c *StockCreate) Save(ctx context.Context) (*Stock, error) {
-	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -140,26 +82,6 @@ func (_c *StockCreate) Exec(ctx context.Context) error {
 func (_c *StockCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
-	}
-}
-
-// defaults sets the default values of the builder before save.
-func (_c *StockCreate) defaults() {
-	if _, ok := _c.mutation.Status(); !ok {
-		v := stock.DefaultStatus
-		_c.mutation.SetStatus(v)
-	}
-	if _, ok := _c.mutation.Hidden(); !ok {
-		v := stock.DefaultHidden
-		_c.mutation.SetHidden(v)
-	}
-	if _, ok := _c.mutation.CreatedAt(); !ok {
-		v := stock.DefaultCreatedAt()
-		_c.mutation.SetCreatedAt(v)
-	}
-	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		v := stock.DefaultUpdatedAt()
-		_c.mutation.SetUpdatedAt(v)
 	}
 }
 
@@ -188,23 +110,6 @@ func (_c *StockCreate) check() error {
 		if err := stock.MarketValidator(v); err != nil {
 			return &ValidationError{Name: "market", err: fmt.Errorf(`ent: validator failed for field "Stock.market": %w`, err)}
 		}
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Stock.status"`)}
-	}
-	if v, ok := _c.mutation.Status(); ok {
-		if err := stock.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Stock.status": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Hidden(); !ok {
-		return &ValidationError{Name: "hidden", err: errors.New(`ent: missing required field "Stock.hidden"`)}
-	}
-	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Stock.created_at"`)}
-	}
-	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Stock.updated_at"`)}
 	}
 	return nil
 }
@@ -244,22 +149,6 @@ func (_c *StockCreate) createSpec() (*Stock, *sqlgraph.CreateSpec) {
 		_spec.SetField(stock.FieldMarket, field.TypeEnum, value)
 		_node.Market = value
 	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(stock.FieldStatus, field.TypeEnum, value)
-		_node.Status = value
-	}
-	if value, ok := _c.mutation.Hidden(); ok {
-		_spec.SetField(stock.FieldHidden, field.TypeBool, value)
-		_node.Hidden = value
-	}
-	if value, ok := _c.mutation.CreatedAt(); ok {
-		_spec.SetField(stock.FieldCreatedAt, field.TypeTime, value)
-		_node.CreatedAt = value
-	}
-	if value, ok := _c.mutation.UpdatedAt(); ok {
-		_spec.SetField(stock.FieldUpdatedAt, field.TypeTime, value)
-		_node.UpdatedAt = value
-	}
 	if nodes := _c.mutation.SectorsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -297,7 +186,6 @@ func (_c *StockCreateBulk) Save(ctx context.Context) ([]*Stock, error) {
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
-			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*StockMutation)
 				if !ok {

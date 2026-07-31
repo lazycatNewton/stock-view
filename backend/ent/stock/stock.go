@@ -4,7 +4,6 @@ package stock
 
 import (
 	"fmt"
-	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -21,14 +20,6 @@ const (
 	FieldName = "name"
 	// FieldMarket holds the string denoting the market field in the database.
 	FieldMarket = "market"
-	// FieldStatus holds the string denoting the status field in the database.
-	FieldStatus = "status"
-	// FieldHidden holds the string denoting the hidden field in the database.
-	FieldHidden = "hidden"
-	// FieldCreatedAt holds the string denoting the created_at field in the database.
-	FieldCreatedAt = "created_at"
-	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
-	FieldUpdatedAt = "updated_at"
 	// EdgeSectors holds the string denoting the sectors edge name in mutations.
 	EdgeSectors = "sectors"
 	// Table holds the table name of the stock in the database.
@@ -46,10 +37,6 @@ var Columns = []string{
 	FieldCode,
 	FieldName,
 	FieldMarket,
-	FieldStatus,
-	FieldHidden,
-	FieldCreatedAt,
-	FieldUpdatedAt,
 }
 
 var (
@@ -73,14 +60,6 @@ var (
 	CodeValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
-	// DefaultHidden holds the default value on creation for the "hidden" field.
-	DefaultHidden bool
-	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
-	DefaultCreatedAt func() time.Time
-	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
-	DefaultUpdatedAt func() time.Time
-	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
-	UpdateDefaultUpdatedAt func() time.Time
 )
 
 // Market defines the type for the "market" enum field.
@@ -107,32 +86,6 @@ func MarketValidator(m Market) error {
 	}
 }
 
-// Status defines the type for the "status" enum field.
-type Status string
-
-// StatusActive is the default value of the Status enum.
-const DefaultStatus = StatusActive
-
-// Status values.
-const (
-	StatusActive   Status = "active"
-	StatusInactive Status = "inactive"
-)
-
-func (s Status) String() string {
-	return string(s)
-}
-
-// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
-func StatusValidator(s Status) error {
-	switch s {
-	case StatusActive, StatusInactive:
-		return nil
-	default:
-		return fmt.Errorf("stock: invalid enum value for status field: %q", s)
-	}
-}
-
 // OrderOption defines the ordering options for the Stock queries.
 type OrderOption func(*sql.Selector)
 
@@ -154,26 +107,6 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByMarket orders the results by the market field.
 func ByMarket(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMarket, opts...).ToFunc()
-}
-
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
-}
-
-// ByHidden orders the results by the hidden field.
-func ByHidden(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldHidden, opts...).ToFunc()
-}
-
-// ByCreatedAt orders the results by the created_at field.
-func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
-}
-
-// ByUpdatedAt orders the results by the updated_at field.
-func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
 // BySectorsCount orders the results by sectors count.

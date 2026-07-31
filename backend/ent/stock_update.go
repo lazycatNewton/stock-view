@@ -9,7 +9,6 @@ import (
 	"stock-view/backend/ent/predicate"
 	"stock-view/backend/ent/sector"
 	"stock-view/backend/ent/stock"
-	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -71,40 +70,6 @@ func (_u *StockUpdate) SetNillableMarket(v *stock.Market) *StockUpdate {
 	return _u
 }
 
-// SetStatus sets the "status" field.
-func (_u *StockUpdate) SetStatus(v stock.Status) *StockUpdate {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *StockUpdate) SetNillableStatus(v *stock.Status) *StockUpdate {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetHidden sets the "hidden" field.
-func (_u *StockUpdate) SetHidden(v bool) *StockUpdate {
-	_u.mutation.SetHidden(v)
-	return _u
-}
-
-// SetNillableHidden sets the "hidden" field if the given value is not nil.
-func (_u *StockUpdate) SetNillableHidden(v *bool) *StockUpdate {
-	if v != nil {
-		_u.SetHidden(*v)
-	}
-	return _u
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (_u *StockUpdate) SetUpdatedAt(v time.Time) *StockUpdate {
-	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
 // AddSectorIDs adds the "sectors" edge to the Sector entity by IDs.
 func (_u *StockUpdate) AddSectorIDs(ids ...int) *StockUpdate {
 	_u.mutation.AddSectorIDs(ids...)
@@ -148,7 +113,6 @@ func (_u *StockUpdate) RemoveSectors(v ...*Sector) *StockUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *StockUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -174,14 +138,6 @@ func (_u *StockUpdate) ExecX(ctx context.Context) {
 	}
 }
 
-// defaults sets the default values of the builder before save.
-func (_u *StockUpdate) defaults() {
-	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		v := stock.UpdateDefaultUpdatedAt()
-		_u.mutation.SetUpdatedAt(v)
-	}
-}
-
 // check runs all checks and user-defined validators on the builder.
 func (_u *StockUpdate) check() error {
 	if v, ok := _u.mutation.Code(); ok {
@@ -197,11 +153,6 @@ func (_u *StockUpdate) check() error {
 	if v, ok := _u.mutation.Market(); ok {
 		if err := stock.MarketValidator(v); err != nil {
 			return &ValidationError{Name: "market", err: fmt.Errorf(`ent: validator failed for field "Stock.market": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := stock.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Stock.status": %w`, err)}
 		}
 	}
 	return nil
@@ -227,15 +178,6 @@ func (_u *StockUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Market(); ok {
 		_spec.SetField(stock.FieldMarket, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(stock.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Hidden(); ok {
-		_spec.SetField(stock.FieldHidden, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(stock.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if _u.mutation.SectorsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -344,40 +286,6 @@ func (_u *StockUpdateOne) SetNillableMarket(v *stock.Market) *StockUpdateOne {
 	return _u
 }
 
-// SetStatus sets the "status" field.
-func (_u *StockUpdateOne) SetStatus(v stock.Status) *StockUpdateOne {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *StockUpdateOne) SetNillableStatus(v *stock.Status) *StockUpdateOne {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetHidden sets the "hidden" field.
-func (_u *StockUpdateOne) SetHidden(v bool) *StockUpdateOne {
-	_u.mutation.SetHidden(v)
-	return _u
-}
-
-// SetNillableHidden sets the "hidden" field if the given value is not nil.
-func (_u *StockUpdateOne) SetNillableHidden(v *bool) *StockUpdateOne {
-	if v != nil {
-		_u.SetHidden(*v)
-	}
-	return _u
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (_u *StockUpdateOne) SetUpdatedAt(v time.Time) *StockUpdateOne {
-	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
 // AddSectorIDs adds the "sectors" edge to the Sector entity by IDs.
 func (_u *StockUpdateOne) AddSectorIDs(ids ...int) *StockUpdateOne {
 	_u.mutation.AddSectorIDs(ids...)
@@ -434,7 +342,6 @@ func (_u *StockUpdateOne) Select(field string, fields ...string) *StockUpdateOne
 
 // Save executes the query and returns the updated Stock entity.
 func (_u *StockUpdateOne) Save(ctx context.Context) (*Stock, error) {
-	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -460,14 +367,6 @@ func (_u *StockUpdateOne) ExecX(ctx context.Context) {
 	}
 }
 
-// defaults sets the default values of the builder before save.
-func (_u *StockUpdateOne) defaults() {
-	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		v := stock.UpdateDefaultUpdatedAt()
-		_u.mutation.SetUpdatedAt(v)
-	}
-}
-
 // check runs all checks and user-defined validators on the builder.
 func (_u *StockUpdateOne) check() error {
 	if v, ok := _u.mutation.Code(); ok {
@@ -483,11 +382,6 @@ func (_u *StockUpdateOne) check() error {
 	if v, ok := _u.mutation.Market(); ok {
 		if err := stock.MarketValidator(v); err != nil {
 			return &ValidationError{Name: "market", err: fmt.Errorf(`ent: validator failed for field "Stock.market": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := stock.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Stock.status": %w`, err)}
 		}
 	}
 	return nil
@@ -530,15 +424,6 @@ func (_u *StockUpdateOne) sqlSave(ctx context.Context) (_node *Stock, err error)
 	}
 	if value, ok := _u.mutation.Market(); ok {
 		_spec.SetField(stock.FieldMarket, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(stock.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Hidden(); ok {
-		_spec.SetField(stock.FieldHidden, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(stock.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if _u.mutation.SectorsCleared() {
 		edge := &sqlgraph.EdgeSpec{

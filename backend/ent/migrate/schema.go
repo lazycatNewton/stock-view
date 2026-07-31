@@ -21,9 +21,9 @@ var (
 		PrimaryKey: []*schema.Column{SectorsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "sector_name",
+				Name:    "sector_name_type",
 				Unique:  true,
-				Columns: []*schema.Column{SectorsColumns[1]},
+				Columns: []*schema.Column{SectorsColumns[1], SectorsColumns[2]},
 			},
 		},
 	}
@@ -33,10 +33,6 @@ var (
 		{Name: "code", Type: field.TypeString, Size: 6},
 		{Name: "name", Type: field.TypeString, Size: 64},
 		{Name: "market", Type: field.TypeEnum, Enums: []string{"SH", "SZ", "BJ"}},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
-		{Name: "hidden", Type: field.TypeBool, Default: false},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
 	}
 	// StocksTable holds the schema information for the "stocks" table.
 	StocksTable = &schema.Table{
